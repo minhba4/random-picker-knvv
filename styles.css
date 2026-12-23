@@ -96,7 +96,7 @@ body.on-home .hero-scroll-hint {
   font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
-  transform: translateY(calc((1 - var(--hero-p)) * 32vh));
+  transform: translateY(calc((1 - var(--hero-p)) * (28vh + 155px)));
   opacity: calc(max(0, 1 - var(--hero-p) * 3));
   transition: color 0.15s ease;
 }
