@@ -341,26 +341,61 @@
     }
   }
 
-  // Confetti effect
-  function launchConfetti() {
+  // Confetti effect (top rain OR 2 bottom-corner cannons!)
+  function launchConfetti(mode = "top") {
     const ctx = confettiCanvas.getContext("2d");
     if (!ctx) return;
     confettiCanvas.width = window.innerWidth;
     confettiCanvas.height = window.innerHeight;
 
-    const colors = ["#16a34a", "#facc15", "#3b82f6", "#ef4444", "#f97316", "#a855f7"];
-    const pieces = Array.from({ length: 110 }, () => ({
-      x: Math.random() * confettiCanvas.width,
-      y: -20 - Math.random() * 180,
-      w: 6 + Math.random() * 6,
-      h: 8 + Math.random() * 8,
-      vx: (Math.random() - 0.5) * 4,
-      vy: 2.5 + Math.random() * 4.5,
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.2,
-      color: colors[Math.floor(Math.random() * colors.length)],
-    }));
+    const colors = ["#38bdf8", "#facc15", "#e11d48", "#22d3ee", "#a855f7", "#ffffff"];
+    let pieces;
 
+    if (mode === "corners") {
+      const w = confettiCanvas.width;
+      const h = confettiCanvas.height;
+      pieces = [];
+      for (let i = 0; i < 80; i++) {
+        // Left bottom cannon
+        pieces.push({
+          x: 20 + Math.random() * 30,
+          y: h - 10,
+          w: 7 + Math.random() * 6,
+          h: 9 + Math.random() * 7,
+          vx: 4 + Math.random() * 9,
+          vy: -(11 + Math.random() * 10),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.28,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+        // Right bottom cannon
+        pieces.push({
+          x: w - 20 - Math.random() * 30,
+          y: h - 10,
+          w: 7 + Math.random() * 6,
+          h: 9 + Math.random() * 7,
+          vx: -(4 + Math.random() * 9),
+          vy: -(11 + Math.random() * 10),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.28,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+      }
+    } else {
+      pieces = Array.from({ length: 110 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 180,
+        w: 6 + Math.random() * 6,
+        h: 8 + Math.random() * 8,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      }));
+    }
+
+    const gravity = mode === "corners" ? 0.28 : 0.06;
     let frame = 0;
     function step() {
       ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
@@ -368,9 +403,9 @@
       for (const p of pieces) {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.06;
+        p.vy += gravity;
         p.rot += p.vRot;
-        if (p.y < confettiCanvas.height + 30) {
+        if (p.y < confettiCanvas.height + 40) {
           active++;
           ctx.save();
           ctx.translate(p.x, p.y);
@@ -381,7 +416,7 @@
         }
       }
       frame++;
-      if (active > 0 && frame < 220) {
+      if (active > 0 && frame < 230) {
         requestAnimationFrame(step);
       } else {
         ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
@@ -1379,39 +1414,70 @@
     box.isOpening = true;
     const hintEl = box.el.querySelector(".box-tap-hint");
     const useSuspense = box.type === "secret" && !skipSuspense;
-    const delayMs = useSuspense ? 2000 : 280;
 
     if (useSuspense) {
       box.el.classList.add("is-suspense");
-      if (hintEl) hintEl.textContent = "⏳ Đang giải mã bí mật...";
+      if (hintEl) hintEl.textContent = "⏳ Đang mở khóa hộp bí mật...";
       combatCommentaryText.textContent =
         "⚜️ Đang mở Hộp Mù Secret... Ai sẽ là người may mắn tiến thẳng vào vòng trong?!";
 
-      // Rising suspense drumbeat ticks over 2 seconds
+      // Rising suspense drumbeat ticks
       for (let step = 0; step < 8; step++) {
         playTone(300 + step * 55, 0.07, "triangle", 0.07, step * 0.22);
       }
-    } else {
-      box.el.classList.add("is-shaking");
-      playTone(box.type === "secret" ? 784 : 587, 0.12, "triangle", 0.14);
+
+      // Phase 2 (~0.95s): Open lid & launch flying mystery card hovering in mid-air
+      setTimeout(() => {
+        box.el.classList.remove("is-suspense");
+        box.el.classList.add("is-lid-opening");
+        const cardEl = box.el.querySelector(".secret-flying-card");
+        if (cardEl) cardEl.textContent = "❓ ??? ❓";
+        if (hintEl) hintEl.textContent = "✨ Thẻ tên đang bay lên...";
+        playTone(660, 0.14, "sine", 0.11);
+      }, 950);
+
+      // Phase 3 (~2.2s): Reveal winner name on hovering card + fire 2 bottom-corner confetti cannons!
+      setTimeout(() => {
+        box.isOpening = false;
+        box.el.classList.remove("is-lid-opening");
+        box.opened = true;
+        box.el.classList.add("is-opened");
+        combatSecretOpened = true;
+
+        const titleEl = box.el.querySelector(".box-title");
+        const cardEl = box.el.querySelector(".secret-flying-card");
+        if (titleEl) titleEl.textContent = "⚜️ Hộp Mù Secret · Tiến thẳng vòng trong";
+        if (cardEl) cardEl.textContent = `🌟 ${box.fighters[0]}`;
+        if (hintEl) hintEl.textContent = "Thí sinh may mắn đặc cách";
+
+        combatCommentaryText.textContent = `⚜️ Hộp Mù Secret đã mở! ${box.fighters[0]} tiến thẳng vào vòng trong! Giờ hãy mở các hộp cặp đấu bên dưới.`;
+        playWinnerFanfare();
+        launchConfetti("corners");
+        updateCombatResultsUI();
+      }, 2200);
+      return;
     }
+
+    // Quick reveal for regular pair boxes or "Mở tất cả"
+    box.el.classList.add("is-shaking");
+    playTone(box.type === "secret" ? 784 : 587, 0.12, "triangle", 0.14);
 
     setTimeout(() => {
       box.isOpening = false;
-      box.el.classList.remove("is-shaking", "is-suspense");
+      box.el.classList.remove("is-shaking", "is-suspense", "is-lid-opening");
       box.opened = true;
       box.el.classList.add("is-opened");
 
       if (box.type === "secret") {
         combatSecretOpened = true;
-        box.el.innerHTML = `
-          <span class="box-title">⚜️ Hộp Mù Secret · Tiến thẳng vòng trong</span>
-          <div class="box-secret-winner">${escapeHtml(box.fighters[0])}</div>
-          <span class="box-tap-hint">Thí sinh may mắn đặc cách</span>
-        `;
-        combatCommentaryText.textContent = `⚜️ Hộp Mù Secret đã mở! ${box.fighters[0]} tiến thẳng vào vòng trong! Giờ hãy mở các hộp cặp đấu bên dưới.`;
+        const titleEl = box.el.querySelector(".box-title");
+        const cardEl = box.el.querySelector(".secret-flying-card");
+        if (titleEl) titleEl.textContent = "⚜️ Hộp Mù Secret · Tiến thẳng vòng trong";
+        if (cardEl) cardEl.textContent = `🌟 ${box.fighters[0]}`;
+        if (hintEl) hintEl.textContent = "Thí sinh may mắn đặc cách";
+        combatCommentaryText.textContent = `⚜️ Hộp Mù Secret đã mở! ${box.fighters[0]} tiến thẳng vào vòng trong!`;
         playWinnerFanfare();
-        launchConfetti();
+        launchConfetti("corners");
       } else {
         box.el.innerHTML = `
           <span class="box-title">🥊 ${box.title}</span>
@@ -1426,7 +1492,7 @@
       }
 
       updateCombatResultsUI();
-    }, delayMs);
+    }, 280);
   }
 
   function createBlindBoxes() {
@@ -1460,8 +1526,13 @@
       secretEl.className = "blind-box is-secret";
       secretEl.innerHTML = `
         <span class="box-title">⚜️ Hộp Mù Secret</span>
-        <span class="box-gift-icon">🌟</span>
-        <span class="box-tap-hint">Bấm để mở bí mật</span>
+        <div class="secret-chest" aria-hidden="true">
+          <div class="secret-glow-beam"></div>
+          <div class="secret-flying-card">❓ ??? ❓</div>
+          <div class="secret-lid"></div>
+          <div class="secret-base">⚜️</div>
+        </div>
+        <span class="box-tap-hint">Bấm để mở hộp bí mật</span>
       `;
 
       const secretBox = {

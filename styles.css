@@ -1547,11 +1547,147 @@ body {
 
 .blind-box.is-secret {
   min-width: 280px;
-  max-width: 360px;
+  max-width: 380px;
   width: 100%;
+  min-height: 175px;
+  overflow: visible !important;
   border-color: rgba(250, 204, 21, 0.65);
   background: linear-gradient(145deg, #2b1847, #161538);
   box-shadow: 0 0 28px rgba(250, 204, 21, 0.22);
+}
+
+/* Secret Mystery Box with opening lid & flying floating name card */
+.secret-chest {
+  position: relative;
+  width: 84px;
+  height: 68px;
+  margin: 6px auto 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.secret-lid {
+  position: relative;
+  z-index: 3;
+  width: 86px;
+  height: 22px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(135deg, #facc15, #ca8a04);
+  border: 2px solid #fef08a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  transform-origin: left bottom;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.secret-lid::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 8px;
+  border-radius: 3px;
+  background: #422006;
+  border: 1px solid #fef08a;
+}
+
+.secret-base {
+  position: relative;
+  z-index: 2;
+  width: 78px;
+  height: 44px;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(160deg, #4c1d95, #2e1065);
+  border: 2px solid #facc15;
+  border-top: none;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  box-shadow: inset 0 6px 14px rgba(250, 204, 21, 0.25);
+}
+
+.secret-glow-beam {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%) scaleY(0);
+  width: 68px;
+  height: 85px;
+  background: linear-gradient(180deg, transparent, rgba(250, 204, 21, 0.65));
+  clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.35s ease, transform 0.45s ease;
+}
+
+.secret-flying-card {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translate(-50%, 0) scale(0.35);
+  z-index: 5;
+  min-width: 190px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #431407, #78350f);
+  border: 2px solid #fde047;
+  color: #fef08a;
+  font-size: 1.05rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(250, 204, 21, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.blind-box.is-secret.is-lid-opening .secret-lid,
+.blind-box.is-secret.is-opened .secret-lid {
+  transform: translateY(-10px) rotate(-32deg);
+}
+
+.blind-box.is-secret.is-lid-opening .secret-glow-beam,
+.blind-box.is-secret.is-opened .secret-glow-beam {
+  opacity: 0.9;
+  transform: translateX(-50%) scaleY(1);
+}
+
+.blind-box.is-secret.is-lid-opening .secret-flying-card {
+  opacity: 1;
+  animation: cardFlyHover 1.15s ease-out forwards;
+}
+
+.blind-box.is-secret.is-opened .secret-flying-card {
+  opacity: 1;
+  transform: translate(-50%, -62px) scale(1.06);
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #422006;
+  border-color: #ffffff;
+  box-shadow: 0 12px 34px rgba(250, 204, 21, 0.75);
+  animation: cardHoverFloat 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes cardFlyHover {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.35) rotate(-8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -68px) scale(1.08) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -62px) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cardHoverFloat {
+  0% { transform: translate(-50%, -62px) scale(1.05); }
+  100% { transform: translate(-50%, -69px) scale(1.08); }
 }
 
 .blind-box.is-secret:hover:not(.is-opened):not(:disabled) {
