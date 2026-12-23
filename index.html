@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đường Đua Ngẫu Nhiên — Xếp Hạng Danh Sách Tên</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="logo.png" alt="FPT Khơi Nguồn Võ Việt" class="brand-logo" />
+      </div>
+    </header>
+
+    <!-- Main Layout (Landscape Track on top, Setup & Results below) -->
+    <main class="main-stack">
+      <!-- Top Full-Width Landscape Race Track -->
+      <section class="card track-card" aria-labelledby="trackHeading">
+        <div class="card-header track-header">
+          <div class="track-title-group">
+            <h2 id="trackHeading">Đường đua trực tiếp</h2>
+            <span id="raceStatusBadge" class="status-pill status-idle">Sẵn sàng</span>
+            <span id="weatherBadge" class="status-pill weather-pill">☀️ Nắng rực rỡ</span>
+          </div>
+
+          <div class="track-controls">
+            <button id="quickStartBtn" class="btn btn-sm btn-primary" type="button">
+              🏁 Bắt đầu đua!
+            </button>
+            <button id="skipRaceBtn" class="btn btn-sm btn-secondary" type="button" hidden>
+              ⏩ Về đích ngay
+            </button>
+            <button id="raceAgainBtn" class="btn btn-sm btn-primary" type="button" hidden>
+              🔄 Đua lại
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Commentary Ticker -->
+        <div id="commentaryBar" class="commentary-bar" aria-live="polite">
+          <span class="commentary-icon" aria-hidden="true">🎙️</span>
+          <span id="commentaryText" class="commentary-text">Đường đua 500m đã sẵn sàng — hãy nhấn Bắt đầu đua!</span>
+        </div>
+
+        <div class="track-stage">
+          <!-- Countdown Overlay -->
+          <div id="countdownOverlay" class="countdown-overlay" hidden>
+            <div id="countdownText" class="countdown-number">3</div>
+          </div>
+
+          <div id="trackViewport" class="track-viewport">
+            <div id="emptyTrackState" class="empty-track">
+              <div class="empty-animals" aria-hidden="true">🦆 🐎 🐇 🦊 🐢</div>
+              <p>Nhập ít nhất <strong>2 tên</strong> ở bên dưới rồi nhấn <strong>Bắt đầu đua!</strong> để xem các con vật tranh tài trên đường đua 500m.</p>
+            </div>
+
+            <div id="raceTrack" class="race-track" hidden>
+              <!-- Sky / Weather Atmosphere -->
+              <div id="weatherSky" class="weather-sky" aria-hidden="true"></div>
+              <div id="weatherParticles" class="weather-particles" aria-hidden="true"></div>
+
+              <!-- Stadium Crowd Strip -->
+              <div class="stadium-crowd" aria-hidden="true">
+                <span>🎉</span><span>👏</span><span>📣</span><span>🚩</span><span>🙌</span><span>🎊</span>
+                <span>👏</span><span>📣</span><span>🎉</span><span>🙌</span><span>🚩</span><span>👏</span>
+                <span>🎊</span><span>📣</span><span>🎉</span><span>👏</span><span>🙌</span><span>🚩</span>
+                <span>🎉</span><span>👏</span><span>📣</span><span>🚩</span><span>🙌</span><span>🎊</span>
+              </div>
+
+              <!-- Distance Markers -->
+              <div class="track-markers" aria-hidden="true">
+                <span class="marker" style="left: 0%">0m · Xuất phát</span>
+                <span class="marker" style="left: 20%">100m</span>
+                <span class="marker" style="left: 40%">200m</span>
+                <span class="marker" style="left: 60%">300m</span>
+                <span class="marker" style="left: 80%">400m</span>
+                <span class="marker marker-finish" style="left: 100%">🏁 500m · Đích</span>
+              </div>
+
+              <!-- Lanes container -->
+              <div id="lanesContainer" class="lanes-container"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom 2-Column Panel: Setup & Results -->
+      <div class="bottom-grid">
+        <!-- Setup Card -->
+        <section id="setupPanel" class="card setup-card" aria-labelledby="setupHeading">
+          <div class="card-header">
+            <div>
+              <h2 id="setupHeading">Danh sách tham gia</h2>
+              <p class="card-desc">Mỗi dòng một tên, hoặc kéo thả file <code>.txt</code> / <code>.csv</code> vào đây.</p>
+            </div>
+            <span id="countBadge" class="count-badge">0 tên</span>
+          </div>
+
+          <div id="dropZone" class="drop-zone">
+            <textarea
+              id="namesInput"
+              rows="8"
+              placeholder="Nhập hoặc dán danh sách tên vào đây (mỗi dòng 1 tên)...&#10;&#10;Ví dụ:&#10;Minh Anh&#10;Hoàng Nam&#10;Thu Hà&#10;Gia Bảo"
+              spellcheck="false"
+            ></textarea>
+            <div class="drop-overlay" aria-hidden="true">
+              <span>📄 Thả file .txt hoặc .csv vào đây</span>
+            </div>
+          </div>
+
+          <div class="quick-tools">
+            <button id="sampleBtn" class="btn btn-sm btn-secondary" type="button">✨ Dùng danh sách mẫu</button>
+            <button id="dedupeBtn" class="btn btn-sm btn-ghost" type="button" title="Xoá dòng trống và tên trùng">🧹 Lọc trùng</button>
+            <button id="clearBtn" class="btn btn-sm btn-ghost text-danger" type="button">🗑️ Xoá hết</button>
+          </div>
+
+          <div class="settings-row">
+            <div class="setting-item">
+              <label for="durationSelect">Thời lượng đua</label>
+              <select id="durationSelect">
+                <option value="10">Nhanh (~10 giây)</option>
+                <option value="18" selected>Vừa phải (~18 giây)</option>
+                <option value="28">Kịch tính (~28 giây)</option>
+                <option value="40">Siêu dài (~40 giây)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="weatherSelect">Thời tiết</label>
+              <select id="weatherSelect">
+                <option value="random" selected>🎲 Ngẫu nhiên</option>
+                <option value="sunny">☀️ Nắng rực rỡ</option>
+                <option value="rainy">🌧️ Trời mưa</option>
+                <option value="snowy">❄️ Tuyết rơi</option>
+                <option value="night">🌙 Đêm trăng</option>
+                <option value="windy">💨 Gió lớn</option>
+                <option value="tornado">🌪️ Lốc xoáy</option>
+                <option value="storm">⛈️ Bão sấm sét</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label class="checkbox-label">
+                <input id="dedupeOnStart" type="checkbox" checked />
+                <span>Tự bỏ dòng trống</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="primary-actions">
+            <button id="startRaceBtn" class="btn btn-primary btn-lg" type="button">
+              <span>🏁 Bắt đầu đua!</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Live Finish Ranking -->
+        <section class="card results-card" aria-labelledby="resultsHeading">
+          <div class="card-header">
+            <div>
+              <h2 id="resultsHeading">Thứ tự về đích</h2>
+              <p id="resultsSubtitle" class="card-desc">Chưa có kết quả</p>
+            </div>
+          </div>
+
+          <div class="results-actions" id="resultsActions" hidden>
+            <button id="copyListBtn" class="btn btn-sm btn-secondary" type="button">📋 Sao chép (1 &rarr; N)</button>
+            <button id="copyNamesOnlyBtn" class="btn btn-sm btn-ghost" type="button">📄 Chỉ chép tên</button>
+            <button id="exportCsvBtn" class="btn btn-sm btn-ghost" type="button">⬇️ Tải CSV</button>
+          </div>
+
+          <ol id="resultsList" class="results-list">
+            <li class="results-empty">Các con vật về đích sẽ xuất hiện tại đây theo đúng thứ tự từ 1 đến hết.</li>
+          </ol>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1073 @@
+(() => {
+  "use strict";
+
+  // 2D Animal Roster (large emojis flipped right toward the finish line)
+  const ANIMALS = [
+    { emoji: "🐎", name: "Ngựa" },
+    { emoji: "🐆", name: "Báo" },
+    { emoji: "🐇", name: "Thỏ" },
+    { emoji: "🐢", name: "Rùa" },
+    { emoji: "🐕", name: "Chó" },
+    { emoji: "🐈", name: "Mèo" },
+    { emoji: "🦊", name: "Cáo" },
+    { emoji: "🦌", name: "Hươu" },
+    { emoji: "🦘", name: "Chuột túi" },
+    { emoji: "🦓", name: "Ngựa vằn" },
+    { emoji: "🐅", name: "Hổ" },
+    { emoji: "🐘", name: "Voi" },
+    { emoji: "🦒", name: "Hươu cao cổ" },
+    { emoji: "🐧", name: "Chim cánh cụt" },
+    { emoji: "🦆", name: "Vịt" },
+    { emoji: "🦅", name: "Đại bàng" },
+    { emoji: "🐝", name: "Ong" },
+    { emoji: "🦀", name: "Cua" },
+    { emoji: "🦖", name: "Khủng long" },
+    { emoji: "🐪", name: "Lạc đà" },
+    { emoji: "🦏", name: "Tê giác" },
+    { emoji: "🦬", name: "Bò rừng" },
+    { emoji: "🦙", name: "Lạc đà không bướu" },
+    { emoji: "🐿️", name: "Sóc" },
+    { emoji: "🦔", name: "Nhím" },
+    { emoji: "🐊", name: "Cá sấu" },
+    { emoji: "🦢", name: "Thiên nga" },
+    { emoji: "🦩", name: "Hồng hạc" },
+    { emoji: "🐓", name: "Gà trống" },
+  ];
+
+  const SAMPLE_NAMES = [
+    "Minh Anh",
+    "Hoàng Nam",
+    "Thu Hà",
+    "Gia Bảo",
+    "Khánh Linh",
+    "Đức Mạnh",
+    "Ngọc Trâm",
+    "Quốc Việt",
+  ];
+
+  const WEATHER_THEMES = [
+    { id: "sunny", label: "☀️ Nắng rực rỡ", intro: "Trời nắng đẹp, điều kiện đường đua lý tưởng!" },
+    { id: "rainy", label: "🌧️ Trời mưa", intro: "Cơn mưa bất chợt khiến đường đua thêm kịch tính!" },
+    { id: "snowy", label: "❄️ Tuyết rơi", intro: "Tuyết trắng phủ đầy sân đua, các tay đua giữ thăng bằng!" },
+    { id: "night", label: "🌙 Đêm trăng", intro: "Cuộc đua đêm huyền ảo dưới ánh trăng tròn!" },
+    { id: "windy", label: "💨 Gió lớn", intro: "Gió thổi mạnh qua sân đua, lá bay rợp trời!" },
+    { id: "tornado", label: "🌪️ Lốc xoáy", intro: "Lốc xoáy xuất hiện! Các tay đua bứt tốc vượt bão!" },
+    { id: "storm", label: "⛈️ Bão sấm sét", intro: "Bão giông kèm sấm sét rền vang trên đường đua!" },
+  ];
+
+  // DOM Elements
+  const namesInput = document.getElementById("namesInput");
+  const dropZone = document.getElementById("dropZone");
+  const countBadge = document.getElementById("countBadge");
+  const sampleBtn = document.getElementById("sampleBtn");
+  const dedupeBtn = document.getElementById("dedupeBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const durationSelect = document.getElementById("durationSelect");
+  const weatherSelect = document.getElementById("weatherSelect");
+  const dedupeOnStart = document.getElementById("dedupeOnStart");
+  const startRaceBtn = document.getElementById("startRaceBtn");
+  const quickStartBtn = document.getElementById("quickStartBtn");
+  const skipRaceBtn = document.getElementById("skipRaceBtn");
+  const raceAgainBtn = document.getElementById("raceAgainBtn");
+
+  const raceStatusBadge = document.getElementById("raceStatusBadge");
+  const weatherBadge = document.getElementById("weatherBadge");
+  const commentaryText = document.getElementById("commentaryText");
+  const trackViewport = document.getElementById("trackViewport");
+  const weatherParticles = document.getElementById("weatherParticles");
+  const countdownOverlay = document.getElementById("countdownOverlay");
+  const countdownText = document.getElementById("countdownText");
+  const emptyTrackState = document.getElementById("emptyTrackState");
+  const raceTrack = document.getElementById("raceTrack");
+  const lanesContainer = document.getElementById("lanesContainer");
+
+  const resultsList = document.getElementById("resultsList");
+  const resultsSubtitle = document.getElementById("resultsSubtitle");
+  const resultsActions = document.getElementById("resultsActions");
+  const copyListBtn = document.getElementById("copyListBtn");
+  const copyNamesOnlyBtn = document.getElementById("copyNamesOnlyBtn");
+  const exportCsvBtn = document.getElementById("exportCsvBtn");
+  const confettiCanvas = document.getElementById("confettiCanvas");
+  const toastEl = document.getElementById("toast");
+
+  // State
+  let soundEnabled = true;
+  let audioCtx = null;
+  let isRacing = false;
+  let countdownTimer = null;
+  let rafId = null;
+  let racers = [];
+  let finishedOrder = [];
+  let toastTimer = null;
+  let currentLeaderIdx = -1;
+  let lastCommentaryAt = 0;
+  let lastGallopSoundAt = 0;
+  let finalSprintAnnounced = false;
+  let currentWeatherId = null;
+  let tornadoEl = null;
+  let tornadoState = { x: 0.3, y: 50, vx: 0.24, vy: 26 };
+  let bigGustEl = null;
+  let gustState = { active: false, x: -0.15, y: 50, speed: 0.6 };
+  let stormFlashEl = null;
+  let stormBoltEl = null;
+
+  function applyRandomWeather(isInitial = false) {
+    const selectedMode = weatherSelect ? weatherSelect.value : "random";
+    let chosen;
+    if (selectedMode && selectedMode !== "random") {
+      chosen = WEATHER_THEMES.find((w) => w.id === selectedMode) || WEATHER_THEMES[0];
+    } else {
+      const pool = isInitial
+        ? WEATHER_THEMES
+        : WEATHER_THEMES.filter((w) => w.id !== currentWeatherId);
+      chosen = pool[Math.floor(secureRandom() * pool.length)];
+    }
+    currentWeatherId = chosen.id;
+    tornadoEl = null;
+    bigGustEl = null;
+    gustState.active = false;
+    stormFlashEl = null;
+    stormBoltEl = null;
+
+    trackViewport.classList.remove(
+      "weather-sunny",
+      "weather-rainy",
+      "weather-snowy",
+      "weather-night",
+      "weather-windy",
+      "weather-tornado",
+      "weather-storm"
+    );
+    trackViewport.classList.add(`weather-${chosen.id}`);
+    weatherBadge.textContent = chosen.label;
+
+    weatherParticles.innerHTML = "";
+    if (chosen.id === "rainy") {
+      spawnRain(65);
+    } else if (chosen.id === "snowy") {
+      for (let i = 0; i < 45; i++) {
+        const flake = document.createElement("span");
+        flake.className = "snow-flake";
+        flake.textContent = "❄";
+        flake.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        flake.style.fontSize = `${(0.65 + Math.random() * 0.75).toFixed(2)}rem`;
+        flake.style.animationDuration = `${(3.2 + Math.random() * 3.0).toFixed(2)}s`;
+        flake.style.animationDelay = `${(-Math.random() * 4).toFixed(2)}s`;
+        weatherParticles.appendChild(flake);
+      }
+    } else if (chosen.id === "night") {
+      const moon = document.createElement("div");
+      moon.className = "night-moon";
+      weatherParticles.appendChild(moon);
+
+      for (let i = 0; i < 38; i++) {
+        const star = document.createElement("span");
+        star.className = "night-star";
+        star.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        star.style.top = `${(Math.random() * 28).toFixed(1)}%`;
+        star.style.animationDuration = `${(1.2 + Math.random() * 2.0).toFixed(2)}s`;
+        star.style.animationDelay = `${(-Math.random() * 2).toFixed(2)}s`;
+        weatherParticles.appendChild(star);
+      }
+    } else if (chosen.id === "windy") {
+      spawnWind(22, 16);
+      const gust = document.createElement("div");
+      gust.className = "big-gust";
+      gust.textContent = "💨💨";
+      weatherParticles.appendChild(gust);
+      bigGustEl = gust;
+    } else if (chosen.id === "tornado") {
+      spawnWind(18, 14);
+      const funnel = document.createElement("span");
+      funnel.className = "tornado-funnel";
+      funnel.textContent = "🌪️";
+      tornadoState = { x: 0.28, y: 48, vx: 0.25, vy: 28 };
+      funnel.style.left = `${(tornadoState.x * 100).toFixed(1)}%`;
+      funnel.style.top = `${tornadoState.y.toFixed(1)}%`;
+      weatherParticles.appendChild(funnel);
+      tornadoEl = funnel;
+    } else if (chosen.id === "storm") {
+      spawnRain(85);
+      const flash = document.createElement("div");
+      flash.className = "storm-flash";
+      weatherParticles.appendChild(flash);
+      stormFlashEl = flash;
+
+      const bolt = document.createElement("span");
+      bolt.className = "storm-bolt";
+      bolt.textContent = "⚡";
+      weatherParticles.appendChild(bolt);
+      stormBoltEl = bolt;
+    }
+
+    return chosen;
+  }
+
+  function spawnRain(count) {
+    for (let i = 0; i < count; i++) {
+      const drop = document.createElement("span");
+      drop.className = "rain-drop";
+      drop.style.left = `${(Math.random() * 105).toFixed(1)}%`;
+      drop.style.animationDuration = `${(0.5 + Math.random() * 0.4).toFixed(2)}s`;
+      drop.style.animationDelay = `${(-Math.random() * 1.2).toFixed(2)}s`;
+      weatherParticles.appendChild(drop);
+    }
+  }
+
+  function spawnWind(streakCount, leafCount) {
+    for (let i = 0; i < streakCount; i++) {
+      const streak = document.createElement("span");
+      streak.className = "wind-streak";
+      streak.style.top = `${(8 + Math.random() * 86).toFixed(1)}%`;
+      streak.style.width = `${(60 + Math.random() * 90).toFixed(0)}px`;
+      streak.style.animationDuration = `${(1.1 + Math.random() * 0.9).toFixed(2)}s`;
+      streak.style.animationDelay = `${(-Math.random() * 2).toFixed(2)}s`;
+      weatherParticles.appendChild(streak);
+    }
+    const leaves = ["🍃", "🍂", "🌿"];
+    for (let i = 0; i < leafCount; i++) {
+      const leaf = document.createElement("span");
+      leaf.className = "wind-leaf";
+      leaf.textContent = leaves[i % leaves.length];
+      leaf.style.top = `${(10 + Math.random() * 80).toFixed(1)}%`;
+      leaf.style.animationDuration = `${(1.6 + Math.random() * 1.2).toFixed(2)}s`;
+      leaf.style.animationDelay = `${(-Math.random() * 2.5).toFixed(2)}s`;
+      weatherParticles.appendChild(leaf);
+    }
+  }
+
+  // Cryptographically strong random float in [0, 1)
+  function secureRandom() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      return buf[0] / 4294967296;
+    }
+    return Math.random();
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(secureRandom() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function parseNames(raw, removeEmpty = true) {
+    const lines = raw.split(/\r?\n/).map((line) => line.trim());
+    return removeEmpty ? lines.filter(Boolean) : lines;
+  }
+
+  function updateCountBadge() {
+    const names = parseNames(namesInput.value, true);
+    countBadge.textContent = `${names.length} tên`;
+    try {
+      localStorage.setItem("knvv_race_names", namesInput.value);
+    } catch {}
+    if (!isRacing) {
+      if (names.length >= 2) {
+        buildTrack(names);
+        setStatus("idle", "Sẵn sàng");
+      } else {
+        raceTrack.hidden = true;
+        emptyTrackState.hidden = false;
+      }
+    }
+  }
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2400);
+  }
+
+  // Web Audio API Sound Effects
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        audioCtx = new AudioContext();
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.12, type = "sine", volume = 0.12, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playWinnerFanfare() {
+    playTone(523.25, 0.14, "triangle", 0.15, 0);
+    playTone(659.25, 0.14, "triangle", 0.15, 0.11);
+    playTone(783.99, 0.16, "triangle", 0.16, 0.22);
+    playTone(1046.5, 0.35, "triangle", 0.18, 0.34);
+  }
+
+  function playFinishTick(rank) {
+    if (rank === 1) {
+      playWinnerFanfare();
+    } else if (rank <= 3) {
+      playTone(660 + (4 - rank) * 60, 0.12, "triangle", 0.1);
+    } else {
+      playTone(440 + Math.min(rank, 15) * 12, 0.07, "sine", 0.06);
+    }
+  }
+
+  // Confetti effect
+  function launchConfetti() {
+    const ctx = confettiCanvas.getContext("2d");
+    if (!ctx) return;
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+
+    const colors = ["#16a34a", "#facc15", "#3b82f6", "#ef4444", "#f97316", "#a855f7"];
+    const pieces = Array.from({ length: 110 }, () => ({
+      x: Math.random() * confettiCanvas.width,
+      y: -20 - Math.random() * 180,
+      w: 6 + Math.random() * 6,
+      h: 8 + Math.random() * 8,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2.5 + Math.random() * 4.5,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+
+    let frame = 0;
+    function step() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let active = 0;
+      for (const p of pieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.rot += p.vRot;
+        if (p.y < confettiCanvas.height + 30) {
+          active++;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      }
+      frame++;
+      if (active > 0 && frame < 220) {
+        requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function setStatus(state, text) {
+    raceStatusBadge.className = `status-pill status-${state}`;
+    raceStatusBadge.textContent = text;
+  }
+
+  function setControlsDisabled(disabled) {
+    namesInput.disabled = disabled;
+    sampleBtn.disabled = disabled;
+    dedupeBtn.disabled = disabled;
+    clearBtn.disabled = disabled;
+    durationSelect.disabled = disabled;
+    weatherSelect.disabled = disabled;
+    dedupeOnStart.disabled = disabled;
+    startRaceBtn.disabled = disabled;
+    quickStartBtn.disabled = disabled;
+  }
+
+  function buildTrack(names) {
+    const shuffledAnimals = shuffleArray(ANIMALS);
+    // Fair Fisher-Yates permutation of racer indices for finish order
+    const finishOrderIndices = shuffleArray(names.map((_, idx) => idx));
+    const rankByIndex = new Array(names.length);
+    finishOrderIndices.forEach((racerIdx, rankIdx) => {
+      rankByIndex[racerIdx] = rankIdx; // 0-indexed rank
+    });
+
+    const totalDurationSec = Number(durationSelect.value) || 18;
+    const minFinish = totalDurationSec * 0.84;
+    const maxFinish = totalDurationSec;
+
+    // Generate monotonically increasing finish times for ranks 0..N-1
+    // Keep top finishers closer together for exciting photo finishes
+    const rankTimes = [];
+    let current = minFinish;
+    const span = maxFinish - minFinish;
+    const weights = Array.from({ length: names.length }, (_, r) =>
+      r <= 2 ? 0.22 + secureRandom() * 0.35 : 0.45 + secureRandom()
+    );
+    const weightSum = weights.reduce((a, b) => a + b, 0);
+
+    for (let r = 0; r < names.length; r++) {
+      if (r === 0) {
+        rankTimes.push(current);
+      } else {
+        current += (weights[r] / weightSum) * span;
+        rankTimes.push(current);
+      }
+    }
+
+    lanesContainer.innerHTML = "";
+    trackViewport.scrollLeft = 0;
+
+    // Expand track height automatically for larger rosters (e.g. ~25+ racers)
+    const dynamicHeight = names.length <= 12
+      ? 560
+      : Math.min(820, 560 + (names.length - 12) * 18);
+    trackViewport.style.height = `${dynamicHeight}px`;
+
+    racers = names.map((name, idx) => {
+      const animal = shuffledAnimals[idx % shuffledAnimals.length];
+      const targetRank = rankByIndex[idx];
+      const finishTimeSec = rankTimes[targetRank];
+
+      const topPct = names.length === 1 ? 50 : 10 + (idx / (names.length - 1)) * 81;
+
+      const racerEl = document.createElement("div");
+      racerEl.className = "racer";
+      racerEl.style.top = `${topPct.toFixed(2)}%`;
+      racerEl.style.zIndex = String(10 + idx);
+      racerEl.innerHTML = `
+        <div class="racer-nametag" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+        <div class="racer-body">
+          <span class="racer-crown" aria-hidden="true">👑</span>
+          <span class="racer-fx" aria-hidden="true">💨</span>
+          <span class="racer-sprite" title="${animal.name}">${animal.emoji}</span>
+          <span class="racer-rank-pill"></span>
+        </div>
+        <div class="racer-shadow" aria-hidden="true"></div>
+      `;
+
+      lanesContainer.appendChild(racerEl);
+
+      return {
+        idx,
+        name,
+        animal,
+        targetRank,
+        finishTimeMs: finishTimeSec * 1000,
+        topPct,
+        progress: 0,
+        knockOffset: 0,
+        slipUntil: 0,
+        freezeUntil: 0,
+        knockUntil: 0,
+        scaredUntil: 0,
+        gustBoostUntil: 0,
+        gustCooldownUntil: 0,
+        tornadoCooldownUntil: 0,
+        finished: false,
+        actualRank: null,
+        el: racerEl,
+        fxEl: racerEl.querySelector(".racer-fx"),
+        rankPillEl: racerEl.querySelector(".racer-rank-pill"),
+        // Stronger wave parameters for dramatic mid-race overtakes
+        amp1: 0.09 + secureRandom() * 0.08,
+        freq1: (3 + Math.floor(secureRandom() * 3)) * Math.PI,
+        phase1: secureRandom() * Math.PI * 2,
+        amp2: 0.05 + secureRandom() * 0.05,
+        freq2: (5 + Math.floor(secureRandom() * 4)) * Math.PI,
+        phase2: secureRandom() * Math.PI * 2,
+      };
+    });
+
+    emptyTrackState.hidden = true;
+    raceTrack.hidden = false;
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function resetResultsUI(totalCount) {
+    finishedOrder = [];
+    resultsList.innerHTML = `<li class="results-empty">Đang chờ các con vật về đích (0/${totalCount})...</li>`;
+    resultsSubtitle.textContent = `0 / ${totalCount} đã về đích`;
+    resultsActions.hidden = true;
+  }
+
+  function appendResultItem(racer) {
+    if (finishedOrder.length === 1) {
+      resultsList.innerHTML = "";
+    }
+
+    const rank = racer.actualRank;
+    const li = document.createElement("li");
+    li.className = `result-item${rank <= 3 ? ` rank-${rank}` : ""}`;
+
+    const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank;
+    const timeStr = (racer.finishTimeMs / 1000).toFixed(2) + "s";
+
+    li.innerHTML = `
+      <span class="result-rank">${medal}</span>
+      <span class="result-animal" title="${racer.animal.name}">${racer.animal.emoji}</span>
+      <span class="result-name" title="${escapeHtml(racer.name)}">${escapeHtml(racer.name)}</span>
+      <span class="result-time">${timeStr}</span>
+    `;
+
+    resultsList.appendChild(li);
+    resultsSubtitle.textContent = `${finishedOrder.length} / ${racers.length} đã về đích`;
+  }
+
+  function markRacerFinished(racer) {
+    if (racer.finished) return;
+    racer.finished = true;
+    racer.progress = 1;
+    racer.el.style.left = "100%";
+    racer.el.classList.remove("running", "is-boosting", "is-slipped", "is-frozen", "is-knocked", "is-scared", "is-gust-boosted");
+
+    finishedOrder.push(racer);
+    const rank = finishedOrder.length;
+    racer.actualRank = rank;
+
+    racer.el.classList.add("finished", `rank-${rank}`);
+    racer.rankPillEl.textContent = rank === 1 ? "🏆 #1" : `#${rank}`;
+
+    appendResultItem(racer);
+    playFinishTick(rank);
+
+    if (rank === 1) {
+      racers.forEach((r) => r.el.classList.toggle("is-leader", r === racer));
+      commentaryText.textContent = `🏆 ${racer.animal.emoji} ${racer.name} đã xuất sắc cán đích ĐẦU TIÊN!`;
+      launchConfetti();
+    } else if (rank === 2) {
+      commentaryText.textContent = `🥈 ${racer.animal.emoji} ${racer.name} về đích ở vị trí thứ 2!`;
+    } else if (rank === 3) {
+      commentaryText.textContent = `🥉 ${racer.animal.emoji} ${racer.name} giành hạng 3!`;
+    }
+  }
+
+  function finishRaceCompletely() {
+    isRacing = false;
+    cancelAnimationFrame(rafId);
+    raceTrack.classList.remove("is-racing");
+    skipRaceBtn.hidden = true;
+    raceAgainBtn.hidden = false;
+    setControlsDisabled(false);
+    setStatus("done", "Hoàn tất!");
+    resultsActions.hidden = false;
+    if (finishedOrder.length > 0) {
+      const winner = finishedOrder[0];
+      commentaryText.textContent = `🎉 Cuộc đua kết thúc! Quán quân: ${winner.animal.emoji} ${winner.name} (${(winner.finishTimeMs / 1000).toFixed(2)}s)`;
+    }
+  }
+
+  function startAnimationLoop() {
+    const startTs = performance.now();
+    let prevTs = startTs;
+    currentLeaderIdx = -1;
+    lastCommentaryAt = 0;
+    lastGallopSoundAt = 0;
+    finalSprintAnnounced = false;
+
+    let nextWeatherEventAt = startTs + 1900;
+
+    raceTrack.classList.add("is-racing");
+    racers.forEach((r) => r.el.classList.add("running"));
+    commentaryText.textContent = "🚦 Các tay đua đã rời vạch xuất phát!";
+
+    function frame(now) {
+      const elapsed = now - startTs;
+      const dt = Math.max(1, now - prevTs);
+      const dtSec = dt / 1000;
+      prevTs = now;
+      let allDone = true;
+
+      // Subtle rhythmic gallop tick
+      if (now - lastGallopSoundAt > 240 && finishedOrder.length < racers.length) {
+        lastGallopSoundAt = now;
+        playTone(150 + Math.random() * 40, 0.03, "triangle", 0.025);
+      }
+
+      // Move tornado actively across the field
+      if (currentWeatherId === "tornado" && tornadoEl) {
+        tornadoState.x += tornadoState.vx * dtSec;
+        tornadoState.y += tornadoState.vy * dtSec;
+        if (tornadoState.x > 0.84) {
+          tornadoState.x = 0.84;
+          tornadoState.vx = -Math.abs(tornadoState.vx);
+        } else if (tornadoState.x < 0.12) {
+          tornadoState.x = 0.12;
+          tornadoState.vx = Math.abs(tornadoState.vx);
+        }
+        if (tornadoState.y > 82) {
+          tornadoState.y = 82;
+          tornadoState.vy = -Math.abs(tornadoState.vy);
+        } else if (tornadoState.y < 18) {
+          tornadoState.y = 18;
+          tornadoState.vy = Math.abs(tornadoState.vy);
+        }
+        tornadoEl.style.left = `${(tornadoState.x * 100).toFixed(1)}%`;
+        tornadoEl.style.top = `${tornadoState.y.toFixed(1)}%`;
+      }
+
+      // Move big gust wave in windy weather
+      if (currentWeatherId === "windy" && bigGustEl && gustState.active) {
+        gustState.x += gustState.speed * dtSec;
+        bigGustEl.style.left = `${(gustState.x * 100).toFixed(1)}%`;
+        bigGustEl.style.top = `${gustState.y.toFixed(1)}%`;
+        if (gustState.x > 1.15) {
+          gustState.active = false;
+          bigGustEl.classList.remove("is-active");
+        }
+      }
+
+      // Trigger occasional rain slip, snow freeze, big wind gust, or thunderstorm lightning
+      if (
+        (currentWeatherId === "rainy" ||
+          currentWeatherId === "snowy" ||
+          currentWeatherId === "windy" ||
+          currentWeatherId === "storm") &&
+        now >= nextWeatherEventAt
+      ) {
+        nextWeatherEventAt = now + 2400 + Math.random() * 1700;
+        const candidates = racers.filter((r) => {
+          if (r.finished) return false;
+          const u = elapsed / r.finishTimeMs;
+          return u > 0.14 && u < 0.78 && now > r.slipUntil && now > r.freezeUntil && now > r.scaredUntil;
+        });
+
+        if (currentWeatherId === "windy" && bigGustEl && !gustState.active) {
+          gustState = {
+            active: true,
+            x: -0.08,
+            y: 18 + Math.random() * 64,
+            speed: 0.56 + Math.random() * 0.14,
+          };
+          bigGustEl.classList.add("is-active");
+          playTone(380, 0.18, "sine", 0.04);
+        } else if (currentWeatherId === "storm" && stormFlashEl && stormBoltEl && candidates.length > 0) {
+          const strikeX = 18 + Math.random() * 66;
+          stormBoltEl.style.left = `${strikeX.toFixed(1)}%`;
+          stormFlashEl.classList.add("is-striking");
+          stormBoltEl.classList.add("is-striking");
+          setTimeout(() => {
+            if (stormFlashEl) stormFlashEl.classList.remove("is-striking");
+            if (stormBoltEl) stormBoltEl.classList.remove("is-striking");
+          }, 260);
+          playTone(85, 0.28, "sawtooth", 0.08);
+
+          const count = Math.min(candidates.length, Math.random() < 0.55 ? 2 : 1);
+          const picked = shuffleArray(candidates).slice(0, count);
+          picked.forEach((v) => {
+            v.scaredUntil = now + 1150;
+            v.fxEl.textContent = "😱";
+          });
+          lastCommentaryAt = now;
+          const namesStr = picked.map((v) => `${v.animal.emoji} ${v.name}`).join(" & ");
+          commentaryText.textContent = `⛈️ ĐOÀNG! Sét đánh làm ${namesStr} giật mình run sợ đứng khựng lại!`;
+        } else if (candidates.length > 0 && (currentWeatherId === "rainy" || currentWeatherId === "snowy")) {
+          const victim = candidates[Math.floor(secureRandom() * candidates.length)];
+          if (currentWeatherId === "rainy") {
+            victim.slipUntil = now + 1150;
+            victim.fxEl.textContent = "💫";
+            lastCommentaryAt = now;
+            commentaryText.textContent = `🌧️ Ối! ${victim.animal.emoji} ${victim.name} bị trượt chân ngã choáng váng!`;
+            playTone(260, 0.12, "sawtooth", 0.05);
+          } else {
+            victim.freezeUntil = now + 1550;
+            victim.fxEl.textContent = "❄️";
+            lastCommentaryAt = now;
+            commentaryText.textContent = `❄️ Brrr! ${victim.animal.emoji} ${victim.name} bị đóng băng, chờ giã đông!`;
+            playTone(980, 0.12, "sine", 0.05);
+          }
+        }
+      }
+
+      const pendingFinish = [];
+      let leadProgress = -1;
+      let leadRacer = null;
+
+      for (const racer of racers) {
+        if (racer.finished) continue;
+
+        const u = Math.min(1, elapsed / racer.finishTimeMs);
+        if (u >= 1) {
+          pendingFinish.push(racer);
+        } else {
+          allDone = false;
+
+          // Tornado knockback collision
+          if (
+            currentWeatherId === "tornado" &&
+            u < 0.85 &&
+            now > racer.tornadoCooldownUntil &&
+            Math.abs(racer.progress - tornadoState.x) < 0.08 &&
+            Math.abs(racer.topPct - tornadoState.y) < 22
+          ) {
+            racer.knockOffset = Math.max(-0.14, racer.knockOffset - 0.065);
+            racer.knockUntil = now + 650;
+            racer.tornadoCooldownUntil = now + 2600;
+            racer.fxEl.textContent = "🌀";
+            if (now - lastCommentaryAt > 900) {
+              lastCommentaryAt = now;
+              commentaryText.textContent = `🌪️ ${racer.animal.emoji} ${racer.name} bị lốc xoáy thổi bật lùi lại!`;
+            }
+            playTone(320, 0.1, "triangle", 0.05);
+          }
+
+          // Big wind gust forward boost collision
+          if (
+            currentWeatherId === "windy" &&
+            gustState.active &&
+            u < 0.86 &&
+            now > racer.gustCooldownUntil &&
+            Math.abs(racer.progress - gustState.x) < 0.08 &&
+            Math.abs(racer.topPct - gustState.y) < 20
+          ) {
+            racer.knockOffset = Math.min(0.14, racer.knockOffset + 0.065);
+            racer.gustBoostUntil = now + 750;
+            racer.gustCooldownUntil = now + 2600;
+            racer.fxEl.textContent = "💨";
+            if (now - lastCommentaryAt > 900) {
+              lastCommentaryAt = now;
+              commentaryText.textContent = `💨 Cơn gió lớn đẩy ${racer.animal.emoji} ${racer.name} tiến vọt về gần đích!`;
+            }
+            playTone(580, 0.09, "sine", 0.05);
+          }
+
+          const isSlipped = now < racer.slipUntil && u < 0.9;
+          const isFrozen = now < racer.freezeUntil && u < 0.9;
+          const isScared = now < racer.scaredUntil && u < 0.9;
+          const isKnocked = now < racer.knockUntil;
+          const isGustBoosted = now < racer.gustBoostUntil;
+
+          racer.el.classList.toggle("is-slipped", isSlipped);
+          racer.el.classList.toggle("is-frozen", isFrozen);
+          racer.el.classList.toggle("is-scared", isScared);
+          racer.el.classList.toggle("is-knocked", isKnocked);
+          racer.el.classList.toggle("is-gust-boosted", isGustBoosted);
+
+          if (isSlipped || isFrozen || isScared) {
+            racer.el.classList.remove("is-boosting");
+          } else {
+            // Smooth curve + dramatic sinusoidal lead changes that vanish at u=0 and u=1
+            const envelope = Math.sin(Math.PI * u);
+            const wave =
+              envelope *
+              (racer.amp1 * Math.sin(racer.freq1 * u + racer.phase1) +
+                racer.amp2 * Math.sin(racer.freq2 * u + racer.phase2));
+
+            // Decay knockOffset smoothly back toward 0 so final finish order remains fair
+            racer.knockOffset *= Math.pow(0.22, dtSec);
+            if (u > 0.9) racer.knockOffset *= 0.6;
+
+            const rawTarget = u + wave + racer.knockOffset;
+            const candidate = isKnocked || racer.knockOffset < -0.015
+              ? Math.min(0.992, Math.max(0.01, rawTarget))
+              : Math.min(0.992, Math.max(racer.progress, rawTarget));
+
+            const velocity = (candidate - racer.progress) / dtSec;
+            racer.progress = candidate;
+            racer.el.style.left = `${(candidate * 100).toFixed(2)}%`;
+
+            // Show turbo boost FX when surging faster than average pace
+            const avgPace = 1000 / racer.finishTimeMs;
+            const isBoosting = !isKnocked && velocity > avgPace * 1.32 && u > 0.08;
+            racer.el.classList.toggle("is-boosting", isBoosting);
+            if (isBoosting) {
+              racer.fxEl.textContent = u > 0.72 ? "🔥" : "💨";
+            }
+          }
+
+          if (racer.progress > leadProgress) {
+            leadProgress = racer.progress;
+            leadRacer = racer;
+          }
+        }
+      }
+
+      // Live leader crown & dramatic commentary (before first finisher crosses)
+      if (leadRacer && finishedOrder.length === 0) {
+        if (leadRacer.idx !== currentLeaderIdx) {
+          const hadPrevious = currentLeaderIdx !== -1;
+          currentLeaderIdx = leadRacer.idx;
+          racers.forEach((r) => r.el.classList.toggle("is-leader", r.idx === currentLeaderIdx));
+
+          if (hadPrevious && now - lastCommentaryAt > 1100) {
+            lastCommentaryAt = now;
+            commentaryText.textContent = `⚡ ${leadRacer.animal.emoji} ${leadRacer.name} vừa bứt phá vươn lên dẫn đầu!`;
+            playTone(620, 0.08, "sine", 0.05);
+          }
+        }
+
+        if (!finalSprintAnnounced && leadProgress >= 0.78) {
+          finalSprintAnnounced = true;
+          lastCommentaryAt = now;
+          commentaryText.textContent = `🔥 100m nước rút cuối cùng! ${leadRacer.animal.emoji} ${leadRacer.name} đang giữ vị trí #1!`;
+        }
+      }
+
+      if (pendingFinish.length > 0) {
+        pendingFinish.sort((a, b) => a.finishTimeMs - b.finishTimeMs);
+        for (const r of pendingFinish) {
+          markRacerFinished(r);
+        }
+      }
+
+      if (allDone && finishedOrder.length === racers.length) {
+        finishRaceCompletely();
+      } else {
+        rafId = requestAnimationFrame(frame);
+      }
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function runCountdownAndStart() {
+    let count = 3;
+    countdownOverlay.hidden = false;
+    countdownText.textContent = String(count);
+    playTone(520, 0.11, "sine", 0.12);
+
+    countdownTimer = setInterval(() => {
+      count--;
+      if (count > 0) {
+        countdownText.textContent = String(count);
+        // Re-trigger pop animation
+        countdownText.style.animation = "none";
+        void countdownText.offsetWidth;
+        countdownText.style.animation = "";
+        playTone(520, 0.11, "sine", 0.12);
+      } else if (count === 0) {
+        countdownText.textContent = "XUẤT PHÁT!";
+        countdownText.style.animation = "none";
+        void countdownText.offsetWidth;
+        countdownText.style.animation = "";
+        playTone(880, 0.22, "triangle", 0.16);
+      } else {
+        clearInterval(countdownTimer);
+        countdownOverlay.hidden = true;
+        setStatus("racing", "Đang đua...");
+        skipRaceBtn.hidden = false;
+        startAnimationLoop();
+      }
+    }, 650);
+  }
+
+  function startRace() {
+    if (isRacing) return;
+
+    const names = parseNames(namesInput.value, dedupeOnStart.checked);
+    if (names.length < 2) {
+      showToast("Vui lòng nhập ít nhất 2 tên để bắt đầu đua!");
+      namesInput.focus();
+      return;
+    }
+
+    ensureAudio();
+    isRacing = true;
+    clearInterval(countdownTimer);
+    cancelAnimationFrame(rafId);
+
+    setControlsDisabled(true);
+    quickStartBtn.hidden = true;
+    raceAgainBtn.hidden = true;
+    skipRaceBtn.hidden = true;
+    setStatus("racing", "Chuẩn bị...");
+
+    const weather = applyRandomWeather(false);
+    commentaryText.textContent = weather.intro;
+
+    buildTrack(names);
+    resetResultsUI(names.length);
+    runCountdownAndStart();
+  }
+
+  function skipToFinish() {
+    if (!isRacing) return;
+    clearInterval(countdownTimer);
+    countdownOverlay.hidden = true;
+    cancelAnimationFrame(rafId);
+
+    const remaining = racers
+      .filter((r) => !r.finished)
+      .sort((a, b) => a.targetRank - b.targetRank);
+
+    for (const r of remaining) {
+      markRacerFinished(r);
+    }
+    trackViewport.scrollLeft = trackViewport.scrollWidth;
+    finishRaceCompletely();
+  }
+
+  // Event Listeners
+  namesInput.addEventListener("input", updateCountBadge);
+
+  sampleBtn.addEventListener("click", () => {
+    namesInput.value = SAMPLE_NAMES.join("\n");
+    updateCountBadge();
+    showToast("Đã tải danh sách mẫu 8 người!");
+  });
+
+  dedupeBtn.addEventListener("click", () => {
+    const names = parseNames(namesInput.value, true);
+    const seen = new Set();
+    const unique = [];
+    for (const n of names) {
+      const key = n.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(n);
+      }
+    }
+    const removed = names.length - unique.length;
+    namesInput.value = unique.join("\n");
+    updateCountBadge();
+    showToast(removed > 0 ? `Đã lọc bỏ ${removed} tên trùng.` : "Không có tên trùng lặp.");
+  });
+
+  clearBtn.addEventListener("click", () => {
+    namesInput.value = "";
+    updateCountBadge();
+    namesInput.focus();
+  });
+
+  weatherSelect.addEventListener("change", () => {
+    if (isRacing) return;
+    const weather = applyRandomWeather(true);
+    commentaryText.textContent =
+      weatherSelect.value === "random"
+        ? "🎲 Chế độ thời tiết ngẫu nhiên — mỗi lượt đua sẽ đổi cảnh!"
+        : weather.intro;
+  });
+
+  startRaceBtn.addEventListener("click", startRace);
+  quickStartBtn.addEventListener("click", startRace);
+  raceAgainBtn.addEventListener("click", startRace);
+  skipRaceBtn.addEventListener("click", skipToFinish);
+
+  // Drag & Drop .txt / .csv files
+  ["dragenter", "dragover"].forEach((evtName) => {
+    dropZone.addEventListener(evtName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!isRacing) dropZone.classList.add("drag-over");
+    });
+  });
+
+  ["dragleave", "drop"].forEach((evtName) => {
+    dropZone.addEventListener(evtName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove("drag-over");
+    });
+  });
+
+  dropZone.addEventListener("drop", (e) => {
+    if (isRacing) return;
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      const isCsv = file.name.toLowerCase().endsWith(".csv");
+      const extracted = text
+        .split(/\r?\n/)
+        .map((line) => {
+          const val = isCsv ? line.split(",")[0] : line;
+          return val.replace(/^["']|["']$/g, "").trim();
+        })
+        .filter(Boolean);
+
+      namesInput.value = extracted.join("\n");
+      updateCountBadge();
+      showToast(`Đã nhập ${extracted.length} tên từ ${file.name}`);
+    };
+    reader.readAsText(file, "UTF-8");
+  });
+
+  // Export & Copy
+  copyListBtn.addEventListener("click", async () => {
+    if (!finishedOrder.length) return;
+    const text = finishedOrder.map((r) => `${r.actualRank}. ${r.name}`).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Đã sao chép danh sách theo thứ tự 1 → " + finishedOrder.length);
+    } catch {
+      showToast("Không thể truy cập clipboard.");
+    }
+  });
+
+  copyNamesOnlyBtn.addEventListener("click", async () => {
+    if (!finishedOrder.length) return;
+    const text = finishedOrder.map((r) => r.name).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Đã sao chép danh sách tên!");
+    } catch {
+      showToast("Không thể truy cập clipboard.");
+    }
+  });
+
+  exportCsvBtn.addEventListener("click", () => {
+    if (!finishedOrder.length) return;
+    const header = "Thứ tự,Tên,Con vật,Thời gian (giây)\n";
+    const rows = finishedOrder
+      .map((r) => {
+        const safeName = `"${r.name.replace(/"/g, '""')}"`;
+        return `${r.actualRank},${safeName},${r.animal.name},${(r.finishTimeMs / 1000).toFixed(2)}`;
+      })
+      .join("\n");
+    const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ket-qua-duong-dua.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Đã tải xuống ket-qua-duong-dua.csv");
+  });
+
+  // Init: restore saved names or load sample names so the track is immediately visible
+  try {
+    const saved = localStorage.getItem("knvv_race_names");
+    if (saved !== null && saved.trim().length > 0) {
+      namesInput.value = saved;
+    } else {
+      namesInput.value = SAMPLE_NAMES.join("\n");
+    }
+  } catch {
+    namesInput.value = SAMPLE_NAMES.join("\n");
+  }
+  applyRandomWeather(true);
+  updateCountBadge();
+})();
