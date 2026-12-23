@@ -179,6 +179,11 @@ body.on-home .hero-scroll-hint:hover {
   color: #ffffff;
 }
 
+body.on-home.hero-revealed .hero-scroll-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .hero-scroll-arrow {
   font-size: 1.25rem;
   animation: heroArrowBob 1.2s ease-in-out infinite alternate;

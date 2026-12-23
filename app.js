@@ -1475,6 +1475,7 @@
       document.body.style.removeProperty("--hero-p");
     }
     homeModeView.hidden = !isHome;
+    if (heroScrollHint) heroScrollHint.hidden = !isHome;
     raceModeView.hidden = mode !== "race";
     combatModeView.hidden = mode !== "combat";
     backHomeBtn.hidden = isHome;
