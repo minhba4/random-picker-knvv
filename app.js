@@ -1061,7 +1061,7 @@
       events: [
         {
           id: "a_ngu_mon_quyen_nam",
-          label: "Đơn luyện Nam - Ngũ Môn Quyền (9 VĐV)",
+          label: "Đơn luyện Nam - Ngũ Môn Quyền",
           names: [
             "Nguyễn Tiến Lộc",
             "Nguyễn Chí Nam",
@@ -1076,7 +1076,7 @@
         },
         {
           id: "a_tu_tuong_con_phap_nam",
-          label: "Đơn luyện Nam - Tứ Tượng Côn Pháp (9 VĐV)",
+          label: "Đơn luyện Nam - Tứ Tượng Côn Pháp",
           names: [
             "Nguyễn Tiến Lộc",
             "Nguyễn Việt Anh",
@@ -1091,7 +1091,7 @@
         },
         {
           id: "a_long_ho_quyen_nu",
-          label: "Đơn luyện Nữ - Long Hổ Quyền (6 VĐV)",
+          label: "Đơn luyện Nữ - Long Hổ Quyền",
           names: [
             "Phạm Ngọc Ánh",
             "Nguyễn Thị Phương Thanh",
@@ -1103,22 +1103,22 @@
         },
         {
           id: "a_luong_nghi_kiem_phap_nu",
-          label: "Đơn luyện Nữ - Tinh Hoa Lưỡng Nghi Kiếm Pháp (2 VĐV)",
+          label: "Đơn luyện Nữ - Tinh Hoa Lưỡng Nghi Kiếm Pháp",
           names: ["Cấn Hằng Nga", "Vũ Thị Kim Oanh"],
         },
         {
           id: "a_dong_doi_nam",
-          label: "Quyền Đồng Đội Nam - Long Hổ Quyền (5 đội)",
+          label: "Quyền Đồng Đội Nam - Long Hổ Quyền",
           names: ["FPL Hải Phòng", "Rooster Squad", "FPOLY Hà Nội", "3 chú gián", "Mr Mmm"],
         },
         {
           id: "a_dong_doi_nu",
-          label: "Quyền Đồng Đội Nữ - Thập Tự Quyền (5 đội)",
+          label: "Quyền Đồng Đội Nữ - Thập Tự Quyền",
           names: ["FPL VĨNH PHÚC", "FPT PHOENIX", "FPOLY", "Tam Đa", "Em xinh say HaloHola"],
         },
         {
           id: "a_vo_nhac",
-          label: "Võ Nhạc (2 đội)",
+          label: "Võ Nhạc",
           names: ["VMAC", "HolaPeace"],
         },
       ],
@@ -1503,7 +1503,7 @@
   const COMBAT_BRACKETS = [
     {
       id: "nam_55_60",
-      label: "Đối kháng nam - Hạng cân 55–60kg (29 VĐV)",
+      label: "Đối kháng nam - Hạng cân 55–60kg",
       names: [
         "Nguyễn Tấn Dũng",
         "Bùi Công Nam",
@@ -1538,7 +1538,7 @@
     },
     {
       id: "nam_60_65",
-      label: "Đối kháng nam - Hạng cân 60–65kg (18 VĐV)",
+      label: "Đối kháng nam - Hạng cân 60–65kg",
       names: [
         "Ngô Đức Hiệp",
         "Bùi Bảo Đức",
@@ -1562,7 +1562,7 @@
     },
     {
       id: "nam_65_70",
-      label: "Đối kháng nam - Hạng cân 65–70kg (10 VĐV)",
+      label: "Đối kháng nam - Hạng cân 65–70kg",
       names: [
         "Lê Duy",
         "Nguyễn Đỗ Việt Quang",
@@ -1578,7 +1578,7 @@
     },
     {
       id: "nu_45_50",
-      label: "Đối kháng nữ - Hạng cân 45–50kg (10 VĐV)",
+      label: "Đối kháng nữ - Hạng cân 45–50kg",
       names: [
         "Hà Khánh Huyền",
         "Vũ Thị Phương Anh",
@@ -1594,7 +1594,7 @@
     },
     {
       id: "nu_50_55",
-      label: "Đối kháng nữ - Hạng cân 50–55kg (5 VĐV)",
+      label: "Đối kháng nữ - Hạng cân 50–55kg",
       names: [
         "Nguyễn Thị Hồng Nhung",
         "Phạm Ngọc Ánh",
