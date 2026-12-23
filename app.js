@@ -90,6 +90,7 @@
   const copyListBtn = document.getElementById("copyListBtn");
   const copyNamesOnlyBtn = document.getElementById("copyNamesOnlyBtn");
   const exportCsvBtn = document.getElementById("exportCsvBtn");
+  const exportPdfBtn = document.getElementById("exportPdfBtn");
   const confettiCanvas = document.getElementById("confettiCanvas");
   const toastEl = document.getElementById("toast");
 
@@ -1190,7 +1191,153 @@
   const combatResultsActions = document.getElementById("combatResultsActions");
   const combatCopyBtn = document.getElementById("combatCopyBtn");
   const combatExportCsvBtn = document.getElementById("combatExportCsvBtn");
+  const combatExportPdfBtn = document.getElementById("combatExportPdfBtn");
   const combatResultsList = document.getElementById("combatResultsList");
+
+  function printResultsAsPdf({ title, groupName, columns, rows }) {
+    const logoUrl = new URL("logo.png", window.location.href).href;
+    const nowStr = new Date().toLocaleString("vi-VN");
+    const safeTitle = escapeHtml(title);
+    const safeGroup = groupName ? escapeHtml(groupName) : "Chưa đặt tên bảng đấu";
+
+    const thHtml = columns.map((col) => `<th>${escapeHtml(col)}</th>`).join("");
+    const trHtml = rows
+      .map(
+        (row) =>
+          `<tr class="${row.highlight ? "row-highlight" : ""}">${row.cells
+            .map((c) => `<td>${escapeHtml(String(c))}</td>`)
+            .join("")}</tr>`
+      )
+      .join("");
+
+    const docHtml = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>${safeTitle}</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    .pdf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .pdf-logo {
+      height: 54px;
+      width: auto;
+      background: #060a14;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .pdf-title-wrap { text-align: right; }
+    .pdf-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0369a1;
+      text-transform: uppercase;
+    }
+    .pdf-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #475569;
+    }
+    .pdf-meta {
+      display: flex;
+      justify-content: space-between;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background: #0f172a;
+      color: #f8fafc;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    tr.row-highlight td {
+      background: #fef9c3;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="pdf-header">
+    <img src="${logoUrl}" alt="FPT Khơi Nguồn Võ Việt" class="pdf-logo" />
+    <div class="pdf-title-wrap">
+      <h1 class="pdf-title">${safeTitle}</h1>
+      <p class="pdf-sub">FPT Khơi Nguồn Võ Việt 2026</p>
+    </div>
+  </div>
+  <div class="pdf-meta">
+    <div><strong>Bảng đấu:</strong> ${safeGroup}</div>
+    <div><strong>Thời gian xuất:</strong> ${escapeHtml(nowStr)}</div>
+  </div>
+  <table>
+    <thead><tr>${thHtml}</tr></thead>
+    <tbody>${trHtml}</tbody>
+  </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(docHtml);
+    frameDoc.close();
+
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      setTimeout(() => iframe.remove(), 1500);
+    }, 350);
+  }
+
+  exportPdfBtn.addEventListener("click", () => {
+    if (!finishedOrder.length) return;
+    const groupTitle = groupNameInput ? groupNameInput.value.trim() : "";
+    printResultsAsPdf({
+      title: "Kết quả thứ tự thi đấu - Quyền & Võ nhạc",
+      groupName: groupTitle,
+      columns: ["Thứ tự", "Họ và tên", "Con vật", "Thời gian (giây)"],
+      rows: finishedOrder.map((r) => ({
+        highlight: r.actualRank === 1,
+        cells: [r.actualRank, r.name, r.animal.name, (r.finishTimeMs / 1000).toFixed(2)],
+      })),
+    });
+  });
 
   // Init: restore saved names or load sample names so the track is immediately visible
   try {
@@ -1653,6 +1800,24 @@
     a.remove();
     URL.revokeObjectURL(url);
     showToast("Đã tải xuống ket-qua-doi-khang.csv");
+  });
+
+  combatExportPdfBtn.addEventListener("click", () => {
+    const opened = combatBoxes.filter((b) => b.opened);
+    if (!opened.length) return;
+    const groupTitle = combatGroupInput.value.trim();
+    printResultsAsPdf({
+      title: "Kết quả bốc thăm ghép cặp - Đối kháng",
+      groupName: groupTitle,
+      columns: ["Trận / Loại", "Thí sinh 1", "Thí sinh 2"],
+      rows: opened.map((b) => ({
+        highlight: b.type === "secret",
+        cells:
+          b.type === "secret"
+            ? ["Hộp Mù Secret (Đặc cách vòng trong)", b.fighters[0], "—"]
+            : [b.title, b.fighters[0], b.fighters[1]],
+      })),
+    });
   });
 
   // Init combat names
