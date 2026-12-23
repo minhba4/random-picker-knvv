@@ -1163,6 +1163,7 @@
 
   // Mode Navigation & Combat Mode Elements
   const backHomeBtn = document.getElementById("backHomeBtn");
+  const heroScrollHint = document.getElementById("heroScrollHint");
   const homeModeView = document.getElementById("homeModeView");
   const raceModeView = document.getElementById("raceModeView");
   const combatModeView = document.getElementById("combatModeView");
@@ -1353,14 +1354,49 @@
   applyRandomWeather(true);
   updateCountBadge();
 
-  // ===== Mode Switching =====
+  // ===== Mode Switching & Scroll-Driven Hero =====
+  let currentMode = "home";
+
+  function updateHeroScroll() {
+    if (currentMode !== "home") return;
+    const maxScroll = 240;
+    const p = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    document.body.style.setProperty("--hero-p", p.toFixed(4));
+    document.body.classList.toggle("hero-revealed", p > 0.35);
+  }
+
+  window.addEventListener("scroll", () => {
+    if (currentMode === "home") {
+      requestAnimationFrame(updateHeroScroll);
+    }
+  }, { passive: true });
+
+  if (heroScrollHint) {
+    heroScrollHint.addEventListener("click", () => {
+      window.scrollTo({ top: 260, behavior: "smooth" });
+    });
+  }
+
   function switchView(mode) {
-    homeModeView.hidden = mode !== "home";
+    currentMode = mode;
+    const isHome = mode === "home";
+    document.body.classList.toggle("on-home", isHome);
+    if (!isHome) {
+      document.body.classList.remove("hero-revealed");
+      document.body.style.removeProperty("--hero-p");
+    }
+    homeModeView.hidden = !isHome;
     raceModeView.hidden = mode !== "race";
     combatModeView.hidden = mode !== "combat";
-    backHomeBtn.hidden = mode === "home";
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    backHomeBtn.hidden = isHome;
+    window.scrollTo({ top: 0, behavior: "auto" });
+    if (isHome) {
+      updateHeroScroll();
+    }
   }
+
+  // Initialize landing hero state
+  switchView("home");
 
   chooseRaceBtn.addEventListener("click", () => switchView("race"));
   chooseCombatBtn.addEventListener("click", () => switchView("combat"));
