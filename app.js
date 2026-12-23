@@ -72,6 +72,8 @@
 
   const raceStatusBadge = document.getElementById("raceStatusBadge");
   const groupNameInput = document.getElementById("groupNameInput");
+  const groupNameOfficial = document.getElementById("groupNameOfficial");
+  const groupNameToggleBtn = document.getElementById("groupNameToggleBtn");
   const weatherBadge = document.getElementById("weatherBadge");
   const commentaryText = document.getElementById("commentaryText");
   const trackViewport = document.getElementById("trackViewport");
@@ -1014,18 +1016,66 @@
     reader.readAsText(file, "UTF-8");
   });
 
-  // Save group name in localStorage
-  if (groupNameInput) {
+  // Save & toggle official group name
+  let isGroupLocked = false;
+
+  function setGroupLocked(locked) {
+    const val = groupNameInput ? groupNameInput.value.trim() : "";
+    if (locked && !val) {
+      showToast("Vui lòng nhập tên bảng đấu trước!");
+      groupNameInput.focus();
+      return;
+    }
+    isGroupLocked = locked;
+    if (locked) {
+      groupNameOfficial.textContent = val;
+      groupNameOfficial.hidden = false;
+      groupNameInput.hidden = true;
+      groupNameToggleBtn.textContent = "Sửa";
+      groupNameToggleBtn.title = "Chỉnh sửa tên bảng đấu";
+    } else {
+      groupNameOfficial.hidden = true;
+      groupNameInput.hidden = false;
+      groupNameToggleBtn.textContent = "✓";
+      groupNameToggleBtn.title = "Xác nhận tên bảng đấu";
+    }
+    try {
+      localStorage.setItem("knvv_group_locked", String(locked));
+    } catch {}
+  }
+
+  if (groupNameInput && groupNameOfficial && groupNameToggleBtn) {
     try {
       const savedGroup = localStorage.getItem("knvv_group_name");
       if (savedGroup !== null) {
         groupNameInput.value = savedGroup;
       }
+      const savedLocked = localStorage.getItem("knvv_group_locked") === "true";
+      if (savedLocked && groupNameInput.value.trim()) {
+        setGroupLocked(true);
+      }
     } catch {}
+
     groupNameInput.addEventListener("input", () => {
       try {
         localStorage.setItem("knvv_group_name", groupNameInput.value);
       } catch {}
+    });
+
+    groupNameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        setGroupLocked(true);
+      }
+    });
+
+    groupNameToggleBtn.addEventListener("click", () => {
+      if (isGroupLocked) {
+        setGroupLocked(false);
+        groupNameInput.focus();
+      } else {
+        setGroupLocked(true);
+      }
     });
   }
 
