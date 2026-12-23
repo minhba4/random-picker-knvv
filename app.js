@@ -71,9 +71,8 @@
   const raceAgainBtn = document.getElementById("raceAgainBtn");
 
   const raceStatusBadge = document.getElementById("raceStatusBadge");
-  const groupNameInput = document.getElementById("groupNameInput");
-  const groupNameOfficial = document.getElementById("groupNameOfficial");
-  const groupNameToggleBtn = document.getElementById("groupNameToggleBtn");
+  const raceBracketSelect = document.getElementById("raceBracketSelect");
+  const raceEventSelect = document.getElementById("raceEventSelect");
   const weatherBadge = document.getElementById("weatherBadge");
   const commentaryText = document.getElementById("commentaryText");
   const trackViewport = document.getElementById("trackViewport");
@@ -438,6 +437,8 @@
     clearBtn.disabled = disabled;
     durationSelect.disabled = disabled;
     weatherSelect.disabled = disabled;
+    raceBracketSelect.disabled = disabled;
+    raceEventSelect.disabled = disabled;
     dedupeOnStart.disabled = disabled;
     startRaceBtn.disabled = disabled;
     quickStartBtn.disabled = disabled;
@@ -1052,73 +1053,145 @@
     reader.readAsText(file, "UTF-8");
   });
 
-  // Save & toggle official group name
-  let isGroupLocked = false;
+  // ===== Race Brackets & Events (Bảng A, ...) =====
+  const RACE_BRACKETS = [
+    {
+      id: "bang_a",
+      label: "Bảng A",
+      events: [
+        {
+          id: "a_ngu_mon_quyen_nam",
+          label: "Đơn luyện Nam - Ngũ Môn Quyền (9 VĐV)",
+          names: [
+            "Nguyễn Tiến Lộc",
+            "Nguyễn Chí Nam",
+            "Bùi Tuấn Anh",
+            "Phạm Khánh Duy",
+            "Đoàn Đăng Khoa",
+            "Nguyễn Đình Kiên",
+            "Vương Xuân Thọ",
+            "Nguyễn Tiến Minh",
+            "Nguyễn Đình Tùng",
+          ],
+        },
+        {
+          id: "a_tu_tuong_con_phap_nam",
+          label: "Đơn luyện Nam - Tứ Tượng Côn Pháp (9 VĐV)",
+          names: [
+            "Nguyễn Tiến Lộc",
+            "Nguyễn Việt Anh",
+            "Đỗ Nguyễn Quang Sơn",
+            "Hoàng Tuấn Anh",
+            "Phạm Khánh Duy",
+            "Dương Tuấn Đạt",
+            "Nguyễn Quý Hòa",
+            "Đinh Quang Minh",
+            "Trần Khắc Việt",
+          ],
+        },
+        {
+          id: "a_long_ho_quyen_nu",
+          label: "Đơn luyện Nữ - Long Hổ Quyền (6 VĐV)",
+          names: [
+            "Phạm Ngọc Ánh",
+            "Nguyễn Thị Phương Thanh",
+            "Nguyễn Thị Thu Quỳnh",
+            "Nguyễn Diệu Châu",
+            "Khương Gia Linh",
+            "Vương Thị Bích Ngọc",
+          ],
+        },
+        {
+          id: "a_luong_nghi_kiem_phap_nu",
+          label: "Đơn luyện Nữ - Tinh Hoa Lưỡng Nghi Kiếm Pháp (2 VĐV)",
+          names: ["Cấn Hằng Nga", "Vũ Thị Kim Oanh"],
+        },
+        {
+          id: "a_dong_doi_nam",
+          label: "Quyền Đồng Đội Nam - Long Hổ Quyền (5 đội)",
+          names: ["FPL Hải Phòng", "Rooster Squad", "FPOLY Hà Nội", "3 chú gián", "Mr Mmm"],
+        },
+        {
+          id: "a_dong_doi_nu",
+          label: "Quyền Đồng Đội Nữ - Thập Tự Quyền (5 đội)",
+          names: ["FPL VĨNH PHÚC", "FPT PHOENIX", "FPOLY", "Tam Đa", "Em xinh say HaloHola"],
+        },
+        {
+          id: "a_vo_nhac",
+          label: "Võ Nhạc (2 đội)",
+          names: ["VMAC", "HolaPeace"],
+        },
+      ],
+    },
+  ];
 
-  function setGroupLocked(locked) {
-    const val = groupNameInput ? groupNameInput.value.trim() : "";
-    if (locked && !val) {
-      showToast("Vui lòng nhập tên bảng đấu trước!");
-      groupNameInput.focus();
-      return;
-    }
-    isGroupLocked = locked;
-    if (locked) {
-      groupNameOfficial.textContent = val;
-      groupNameOfficial.hidden = false;
-      groupNameInput.hidden = true;
-      groupNameToggleBtn.textContent = "Sửa";
-      groupNameToggleBtn.title = "Chỉnh sửa tên bảng đấu";
-    } else {
-      groupNameOfficial.hidden = true;
-      groupNameInput.hidden = false;
-      groupNameToggleBtn.textContent = "✓";
-      groupNameToggleBtn.title = "Xác nhận tên bảng đấu";
-    }
-    try {
-      localStorage.setItem("knvv_group_locked", String(locked));
-    } catch {}
+  function getSelectedRaceBracket() {
+    return RACE_BRACKETS.find((b) => b.id === raceBracketSelect.value) || RACE_BRACKETS[0];
   }
 
-  if (groupNameInput && groupNameOfficial && groupNameToggleBtn) {
-    try {
-      const savedGroup = localStorage.getItem("knvv_group_name");
-      if (savedGroup !== null) {
-        groupNameInput.value = savedGroup;
-      }
-      const savedLocked = localStorage.getItem("knvv_group_locked") === "true";
-      if (savedLocked && groupNameInput.value.trim()) {
-        setGroupLocked(true);
-      }
-    } catch {}
-
-    groupNameInput.addEventListener("input", () => {
-      try {
-        localStorage.setItem("knvv_group_name", groupNameInput.value);
-      } catch {}
-    });
-
-    groupNameInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        setGroupLocked(true);
-      }
-    });
-
-    groupNameToggleBtn.addEventListener("click", () => {
-      if (isGroupLocked) {
-        setGroupLocked(false);
-        groupNameInput.focus();
-      } else {
-        setGroupLocked(true);
-      }
-    });
+  function getSelectedRaceEvent() {
+    const bracket = getSelectedRaceBracket();
+    return bracket.events.find((ev) => ev.id === raceEventSelect.value) || bracket.events[0];
   }
+
+  function getSelectedRaceTitle() {
+    const bracket = getSelectedRaceBracket();
+    const ev = getSelectedRaceEvent();
+    return bracket && ev ? `${bracket.label} — ${ev.label}` : "";
+  }
+
+  function populateRaceEvents(bracketId, preferredEventId = null) {
+    const bracket = RACE_BRACKETS.find((b) => b.id === bracketId) || RACE_BRACKETS[0];
+    raceEventSelect.innerHTML = "";
+    bracket.events.forEach((ev) => {
+      const opt = document.createElement("option");
+      opt.value = ev.id;
+      opt.textContent = ev.label;
+      raceEventSelect.appendChild(opt);
+    });
+    if (preferredEventId && bracket.events.some((ev) => ev.id === preferredEventId)) {
+      raceEventSelect.value = preferredEventId;
+    } else if (bracket.events.length > 0) {
+      raceEventSelect.value = bracket.events[0].id;
+    }
+  }
+
+  function applySelectedRaceEvent(showNotice = true) {
+    const ev = getSelectedRaceEvent();
+    if (!ev) return;
+    namesInput.value = ev.names.join("\n");
+    updateCountBadge();
+    try {
+      localStorage.setItem("knvv_race_bracket_id", raceBracketSelect.value);
+      localStorage.setItem("knvv_race_event_id", raceEventSelect.value);
+    } catch {}
+    if (showNotice) {
+      showToast(`Đã nạp ${ev.names.length} tên (${ev.label})`);
+    }
+  }
+
+  RACE_BRACKETS.forEach((b) => {
+    const opt = document.createElement("option");
+    opt.value = b.id;
+    opt.textContent = b.label;
+    raceBracketSelect.appendChild(opt);
+  });
+
+  raceBracketSelect.addEventListener("change", () => {
+    if (isRacing) return;
+    populateRaceEvents(raceBracketSelect.value);
+    applySelectedRaceEvent(true);
+  });
+
+  raceEventSelect.addEventListener("change", () => {
+    if (isRacing) return;
+    applySelectedRaceEvent(true);
+  });
 
   // Export & Copy
   copyListBtn.addEventListener("click", async () => {
     if (!finishedOrder.length) return;
-    const groupTitle = groupNameInput ? groupNameInput.value.trim() : "";
+    const groupTitle = getSelectedRaceTitle();
     const lines = finishedOrder.map((r) => `${r.actualRank}. ${r.name}`);
     const text = groupTitle ? `${groupTitle}\n${lines.join("\n")}` : lines.join("\n");
     try {
@@ -1326,7 +1399,7 @@
 
   exportPdfBtn.addEventListener("click", () => {
     if (!finishedOrder.length) return;
-    const groupTitle = groupNameInput ? groupNameInput.value.trim() : "";
+    const groupTitle = getSelectedRaceTitle();
     printResultsAsPdf({
       title: "Kết quả thứ tự thi đấu - Quyền & Võ nhạc",
       groupName: groupTitle,
@@ -1338,16 +1411,28 @@
     });
   });
 
-  // Init: restore saved names or load sample names so the track is immediately visible
+  // Init: restore saved bracket/event or default to Bảng A first event
   try {
+    const savedBracketId = localStorage.getItem("knvv_race_bracket_id");
+    const savedEventId = localStorage.getItem("knvv_race_event_id");
     const saved = localStorage.getItem("knvv_race_names");
+    const validBracketId = RACE_BRACKETS.some((b) => b.id === savedBracketId)
+      ? savedBracketId
+      : RACE_BRACKETS[0].id;
+    raceBracketSelect.value = validBracketId;
+    populateRaceEvents(validBracketId, savedEventId);
+
     if (saved !== null && saved.trim().length > 0) {
       namesInput.value = saved;
     } else {
-      namesInput.value = SAMPLE_NAMES.join("\n");
+      const ev = getSelectedRaceEvent();
+      namesInput.value = ev ? ev.names.join("\n") : SAMPLE_NAMES.join("\n");
     }
   } catch {
-    namesInput.value = SAMPLE_NAMES.join("\n");
+    raceBracketSelect.value = RACE_BRACKETS[0].id;
+    populateRaceEvents(RACE_BRACKETS[0].id);
+    const ev = getSelectedRaceEvent();
+    namesInput.value = ev ? ev.names.join("\n") : SAMPLE_NAMES.join("\n");
   }
   applyRandomWeather(true);
   updateCountBadge();
