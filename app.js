@@ -1434,7 +1434,7 @@
 
       const hint = document.createElement("div");
       hint.className = "secret-stage-hint";
-      hint.textContent = `⚠️ Có ${names.length} thí sinh (số lẻ) — Mở Hộp Mù Secret trước để chọn 1 thí sinh đơn!`;
+      hint.textContent = `⚠️ Có ${names.length} thí sinh (số lẻ) — Mở hộp mù secret để tìm thí sinh may mắn tiến thẳng vào vòng trong!`;
       secretStage.appendChild(hint);
 
       const secretEl = document.createElement("button");
