@@ -1468,9 +1468,10 @@ body {
   background:
     radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.14), transparent 60%),
     #081326;
-  padding: 22px;
+  padding: 24px 22px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 20px;
 }
 
@@ -1517,6 +1518,100 @@ body {
 .pair-boxes-grid .blind-box {
   flex: 0 1 240px;
   min-width: 210px;
+  min-height: 168px;
+  overflow: visible !important;
+}
+
+/* Pair Mystery Chest (cyan/steel theme, no gold plating) */
+.pair-chest {
+  position: relative;
+  width: 72px;
+  height: 58px;
+  margin: 4px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.pair-lid {
+  position: relative;
+  z-index: 3;
+  width: 74px;
+  height: 19px;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  border: 1.5px solid #bae6fd;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  transform-origin: left bottom;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pair-lid::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 7px;
+  border-radius: 3px;
+  background: #0f172a;
+  border: 1px solid #bae6fd;
+}
+
+.pair-base {
+  position: relative;
+  z-index: 2;
+  width: 68px;
+  height: 38px;
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(160deg, #172554, #0f172a);
+  border: 1.5px solid #38bdf8;
+  border-top: none;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  box-shadow: inset 0 5px 12px rgba(56, 189, 248, 0.22);
+}
+
+.pair-glow-beam {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) scaleY(0);
+  width: 58px;
+  height: 64px;
+  background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.5));
+  clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.25s ease, transform 0.32s ease;
+}
+
+.blind-box.is-pair-opening .pair-lid {
+  transform: translateY(-9px) rotate(-30deg);
+}
+
+.blind-box.is-pair-opening .pair-glow-beam {
+  opacity: 0.9;
+  transform: translateX(-50%) scaleY(1);
+}
+
+.blind-box.is-opened .box-matchup {
+  animation: pairRevealRise 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pairRevealRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .blind-box {

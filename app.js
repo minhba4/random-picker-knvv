@@ -1605,13 +1605,14 @@
       return;
     }
 
-    // Quick reveal for regular pair boxes or "Mở tất cả"
-    box.el.classList.add("is-shaking");
+    // Pair box: snappy lid-opening chest animation (~380ms, no 2s delay)
+    box.el.classList.add("is-pair-opening");
+    if (hintEl) hintEl.textContent = "Đang mở hộp...";
     playTone(box.type === "secret" ? 784 : 587, 0.12, "triangle", 0.14);
 
     setTimeout(() => {
       box.isOpening = false;
-      box.el.classList.remove("is-shaking", "is-suspense", "is-lid-opening");
+      box.el.classList.remove("is-shaking", "is-suspense", "is-lid-opening", "is-pair-opening");
       box.opened = true;
       box.el.classList.add("is-opened");
 
@@ -1707,7 +1708,11 @@
       boxEl.className = "blind-box";
       boxEl.innerHTML = `
         <span class="box-title">🥊 ${title}</span>
-        <span class="box-gift-icon">🎁</span>
+        <div class="pair-chest" aria-hidden="true">
+          <div class="pair-glow-beam"></div>
+          <div class="pair-lid"></div>
+          <div class="pair-base">🥊</div>
+        </div>
         <span class="box-tap-hint">Bấm để mở cặp</span>
       `;
 
