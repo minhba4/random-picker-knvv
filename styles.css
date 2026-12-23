@@ -1369,8 +1369,15 @@ body.on-home.hero-revealed .home-selector {
 
 .results-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
+}
+
+.results-actions .btn-sm {
+  padding: 5px 9px;
+  font-size: 0.77rem;
+  white-space: nowrap;
 }
 
 .results-list {

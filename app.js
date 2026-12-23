@@ -621,6 +621,7 @@
     raceAgainBtn.hidden = false;
     setControlsDisabled(false);
     setStatus("done", "Hoàn tất!");
+    resultsSubtitle.textContent = "Đây sẽ là số thứ tự thi của các VĐV";
     resultsActions.hidden = false;
     if (finishedOrder.length > 0) {
       const winner = finishedOrder[0];
