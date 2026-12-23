@@ -1432,7 +1432,7 @@
         box.el.classList.add("is-lid-opening");
         const cardEl = box.el.querySelector(".secret-flying-card");
         if (cardEl) cardEl.textContent = "❓ ??? ❓";
-        if (hintEl) hintEl.textContent = "✨ Thẻ tên đang bay lên...";
+        if (hintEl) hintEl.textContent = "Sẽ là ai đây?";
         playTone(660, 0.14, "sine", 0.11);
       }, 950);
 
@@ -1448,7 +1448,7 @@
         const cardEl = box.el.querySelector(".secret-flying-card");
         if (titleEl) titleEl.textContent = "⚜️ Hộp Mù Secret · Tiến thẳng vòng trong";
         if (cardEl) cardEl.textContent = `🌟 ${box.fighters[0]}`;
-        if (hintEl) hintEl.textContent = "Thí sinh may mắn đặc cách";
+        if (hintEl) hintEl.textContent = "Chúc mừng bạn!";
 
         combatCommentaryText.textContent = `⚜️ Hộp Mù Secret đã mở! ${box.fighters[0]} tiến thẳng vào vòng trong! Giờ hãy mở các hộp cặp đấu bên dưới.`;
         playWinnerFanfare();
@@ -1474,7 +1474,7 @@
         const cardEl = box.el.querySelector(".secret-flying-card");
         if (titleEl) titleEl.textContent = "⚜️ Hộp Mù Secret · Tiến thẳng vòng trong";
         if (cardEl) cardEl.textContent = `🌟 ${box.fighters[0]}`;
-        if (hintEl) hintEl.textContent = "Thí sinh may mắn đặc cách";
+        if (hintEl) hintEl.textContent = "Chúc mừng bạn!";
         combatCommentaryText.textContent = `⚜️ Hộp Mù Secret đã mở! ${box.fighters[0]} tiến thẳng vào vòng trong!`;
         playWinnerFanfare();
         launchConfetti("corners");
