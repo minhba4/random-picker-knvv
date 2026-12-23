@@ -501,11 +501,27 @@ body.on-home.hero-revealed .home-selector {
   font-weight: 400;
 }
 
-.group-name-input:focus {
+.group-name-input:focus,
+.group-name-select:focus {
   outline: none;
   border-color: var(--primary);
   background: #162544;
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.group-name-select {
+  min-width: 280px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .track-controls {

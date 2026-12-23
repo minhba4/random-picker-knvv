@@ -1170,9 +1170,7 @@
   const chooseCombatBtn = document.getElementById("chooseCombatBtn");
   const chooseRaceBtn = document.getElementById("chooseRaceBtn");
 
-  const combatGroupInput = document.getElementById("combatGroupInput");
-  const combatGroupOfficial = document.getElementById("combatGroupOfficial");
-  const combatGroupToggleBtn = document.getElementById("combatGroupToggleBtn");
+  const combatGroupSelect = document.getElementById("combatGroupSelect");
   const combatStatusBadge = document.getElementById("combatStatusBadge");
   const createBoxesBtn = document.getElementById("createBoxesBtn");
   const revealAllBoxesBtn = document.getElementById("revealAllBoxesBtn");
@@ -1416,56 +1414,153 @@
     switchView("home");
   });
 
-  // ===== Combat Mode: Blind Box Pairing =====
+  // ===== Combat Mode: Blind Box Pairing & Official Brackets =====
+  const COMBAT_BRACKETS = [
+    {
+      id: "nam_55_60",
+      label: "Đối kháng nam - Hạng cân 55–60kg (29 VĐV)",
+      names: [
+        "Nguyễn Tấn Dũng",
+        "Bùi Công Nam",
+        "Bùi Bảo Nam",
+        "Nguyễn Công Hiếu",
+        "Nguyễn Bằng Giang",
+        "Đỗ Quốc Đại",
+        "Nguyễn Ngọc Anh",
+        "Đức Thọ Hoàng",
+        "Phạm Tuấn Tú",
+        "Lê Quang Lợi",
+        "Trần Nam Tiến",
+        "Ngô Quang Anh",
+        "Hoàng Văn Tý",
+        "Phạm Tùng Lâm",
+        "Nguyễn Công Nam",
+        "Vũ Hải Phong",
+        "Nguyễn Duy Khánh",
+        "Nguyễn Quang Minh",
+        "Trương Văn Hải",
+        "Vũ Đức Duy",
+        "Bùi Anh Tuấn",
+        "Nguyễn Thế Hiệp",
+        "Nguyễn Đức Thiên",
+        "Lê Công Tây",
+        "Đinh Quang Minh",
+        "Hoàng Hải Minh",
+        "Nguyễn Văn Nhật",
+        "Nguyễn Đình Tùng",
+        "Đặng Khánh Hưng",
+      ],
+    },
+    {
+      id: "nam_60_65",
+      label: "Đối kháng nam - Hạng cân 60–65kg (18 VĐV)",
+      names: [
+        "Ngô Đức Hiệp",
+        "Bùi Bảo Đức",
+        "Đặng Tuấn Anh",
+        "Nguyễn Phú Khang",
+        "Phạm Anh Tuấn",
+        "Phạm Minh Ngọc",
+        "Nguyễn Đình Đạt",
+        "Dương Minh",
+        "Trần Kắc Dũng",
+        "Nguyễn Thanh Hải",
+        "Đỗ Nguyễn Quang Sơn",
+        "Nông Khánh Hưng",
+        "Đỗ Hoàng Khắc Đoàn",
+        "Trần Nguyên Anh",
+        "Đinh Xuân Sơn",
+        "Trần Hoàng Long",
+        "Nguyễn Đức Cường",
+        "Trần Xuân Duy",
+      ],
+    },
+    {
+      id: "nam_65_70",
+      label: "Đối kháng nam - Hạng cân 65–70kg (10 VĐV)",
+      names: [
+        "Lê Duy",
+        "Nguyễn Đỗ Việt Quang",
+        "Nguyễn Đức Việt",
+        "Lê Khả Thành",
+        "Trần Tiến Anh",
+        "Nguyễn Thành Nam",
+        "Vũ Hoàng Anh",
+        "Nguyễn Ngọc Đại",
+        "Trần Tiến Dũng",
+        "Đỗ Tuấn Thắng",
+      ],
+    },
+    {
+      id: "nu_45_50",
+      label: "Đối kháng nữ - Hạng cân 45–50kg (10 VĐV)",
+      names: [
+        "Hà Khánh Huyền",
+        "Vũ Thị Phương Anh",
+        "Đỗ Hải Minh",
+        "Vũ Thị Hiền Mai",
+        "Hồ Ngọc Diệp",
+        "Nguyễn Quỳnh Chi",
+        "Nguyễn Phương Uyên",
+        "Cầm Thị Thùy Linh",
+        "Cấn Hằng Nga",
+        "Đỗ Thị Huyền Trang",
+      ],
+    },
+    {
+      id: "nu_50_55",
+      label: "Đối kháng nữ - Hạng cân 50–55kg (5 VĐV)",
+      names: [
+        "Nguyễn Thị Hồng Nhung",
+        "Phạm Ngọc Ánh",
+        "Ngô Thị Hải Hằng",
+        "Lê Thị Lan Anh",
+        "Nguyễn Thị Hằng",
+      ],
+    },
+  ];
+
   let combatBoxes = []; // { id, type: 'secret' | 'pair', title, fighters: string[], opened: boolean, el: HTMLElement }
   let combatSecretOpened = true;
-  let combatGroupLocked = false;
 
-  function setCombatGroupLocked(locked) {
-    const val = combatGroupInput.value.trim();
-    if (locked && !val) {
-      showToast("Vui lòng nhập tên bảng đấu trước!");
-      combatGroupInput.focus();
-      return;
-    }
-    combatGroupLocked = locked;
-    if (locked) {
-      combatGroupOfficial.textContent = val;
-      combatGroupOfficial.hidden = false;
-      combatGroupInput.hidden = true;
-      combatGroupToggleBtn.textContent = "Sửa";
-    } else {
-      combatGroupOfficial.hidden = true;
-      combatGroupInput.hidden = false;
-      combatGroupToggleBtn.textContent = "✓";
-    }
-    try {
-      localStorage.setItem("knvv_combat_group_locked", String(locked));
-    } catch {}
+  function getSelectedCombatBracketLabel() {
+    if (!combatGroupSelect || !combatGroupSelect.value) return "";
+    const found = COMBAT_BRACKETS.find((b) => b.id === combatGroupSelect.value);
+    return found ? found.label : "";
   }
 
-  try {
-    const savedCGroup = localStorage.getItem("knvv_combat_group_name");
-    if (savedCGroup !== null) combatGroupInput.value = savedCGroup;
-    if (localStorage.getItem("knvv_combat_group_locked") === "true" && combatGroupInput.value.trim()) {
-      setCombatGroupLocked(true);
-    }
-  } catch {}
+  COMBAT_BRACKETS.forEach((b) => {
+    const opt = document.createElement("option");
+    opt.value = b.id;
+    opt.textContent = b.label;
+    combatGroupSelect.appendChild(opt);
+  });
 
-  combatGroupInput.addEventListener("input", () => {
+  combatGroupSelect.addEventListener("change", () => {
+    const bracket = COMBAT_BRACKETS.find((b) => b.id === combatGroupSelect.value);
     try {
-      localStorage.setItem("knvv_combat_group_name", combatGroupInput.value);
+      localStorage.setItem("knvv_combat_bracket_id", combatGroupSelect.value);
     } catch {}
-  });
-  combatGroupInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      setCombatGroupLocked(true);
+
+    if (bracket) {
+      combatNamesInput.value = bracket.names.join("\n");
+      updateCombatCount();
+      combatBoxes = [];
+      blindBoxArena.innerHTML = `
+        <div class="blindbox-empty">
+          <div class="empty-animals" aria-hidden="true">🎁 🥊 ⚜️</div>
+          <p>Đã nạp <strong>${bracket.names.length} thí sinh</strong> của bảng <strong>${escapeHtml(bracket.label)}</strong>. Nhấn <strong>🎁 Tạo hộp mù!</strong> để bắt đầu.</p>
+        </div>
+      `;
+      combatStatusBadge.className = "status-pill status-idle";
+      combatStatusBadge.textContent = "Sẵn sàng";
+      createBoxesBtn.hidden = false;
+      revealAllBoxesBtn.hidden = true;
+      reshuffleBoxesBtn.hidden = true;
+      combatCommentaryText.textContent = `🏆 Đã chọn bảng: ${bracket.label}. Nhấn "Tạo hộp mù!" để chia cặp đấu.`;
+      updateCombatResultsUI();
+      showToast(`Đã nạp ${bracket.names.length} thí sinh!`);
     }
-  });
-  combatGroupToggleBtn.addEventListener("click", () => {
-    setCombatGroupLocked(!combatGroupLocked);
-    if (!combatGroupLocked) combatGroupInput.focus();
   });
 
   function updateCombatCount() {
@@ -1805,7 +1900,7 @@
   combatCopyBtn.addEventListener("click", async () => {
     const opened = combatBoxes.filter((b) => b.opened);
     if (!opened.length) return;
-    const groupTitle = combatGroupInput.value.trim();
+    const groupTitle = getSelectedCombatBracketLabel();
     const lines = opened.map((b) =>
       b.type === "secret"
         ? `⚜️ Hộp Mù Secret (Đặc cách): ${b.fighters[0]}`
@@ -1846,7 +1941,7 @@
   combatExportPdfBtn.addEventListener("click", () => {
     const opened = combatBoxes.filter((b) => b.opened);
     if (!opened.length) return;
-    const groupTitle = combatGroupInput.value.trim();
+    const groupTitle = getSelectedCombatBracketLabel();
     printResultsAsPdf({
       title: "Kết quả bốc thăm ghép cặp - Đối kháng",
       groupName: groupTitle,
@@ -1861,16 +1956,27 @@
     });
   });
 
-  // Init combat names
+  // Init combat bracket & names
   try {
+    const savedBracketId = localStorage.getItem("knvv_combat_bracket_id");
     const savedCombat = localStorage.getItem("knvv_combat_names");
-    if (savedCombat !== null && savedCombat.trim().length > 0) {
+    if (savedBracketId && COMBAT_BRACKETS.some((b) => b.id === savedBracketId)) {
+      combatGroupSelect.value = savedBracketId;
+      if (savedCombat !== null && savedCombat.trim().length > 0) {
+        combatNamesInput.value = savedCombat;
+      } else {
+        const bracket = COMBAT_BRACKETS.find((b) => b.id === savedBracketId);
+        combatNamesInput.value = bracket.names.join("\n");
+      }
+    } else if (savedCombat !== null && savedCombat.trim().length > 0) {
       combatNamesInput.value = savedCombat;
     } else {
-      combatNamesInput.value = [...SAMPLE_NAMES, "Thảo Vy"].join("\n");
+      combatGroupSelect.value = COMBAT_BRACKETS[0].id;
+      combatNamesInput.value = COMBAT_BRACKETS[0].names.join("\n");
     }
   } catch {
-    combatNamesInput.value = [...SAMPLE_NAMES, "Thảo Vy"].join("\n");
+    combatGroupSelect.value = COMBAT_BRACKETS[0].id;
+    combatNamesInput.value = COMBAT_BRACKETS[0].names.join("\n");
   }
   updateCombatCount();
 })();
