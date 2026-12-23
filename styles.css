@@ -1563,6 +1563,63 @@ body {
   animation: boxShake 0.36s ease;
 }
 
+.blind-box.is-suspense {
+  overflow: hidden;
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 24px rgba(56, 189, 248, 0.55),
+    inset 0 0 22px rgba(56, 189, 248, 0.25);
+  animation: suspenseShake 2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.blind-box.is-secret.is-suspense {
+  border-color: #fde047;
+  box-shadow:
+    0 0 36px rgba(250, 204, 21, 0.7),
+    inset 0 0 28px rgba(250, 204, 21, 0.32);
+}
+
+.blind-box.is-suspense::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 65%
+  );
+  animation: suspenseSweep 0.85s linear infinite;
+  pointer-events: none;
+}
+
+.blind-box.is-suspense .box-gift-icon {
+  animation: iconPulseSpin 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes suspenseSweep {
+  0% { transform: translateX(-100%) rotate(10deg); }
+  100% { transform: translateX(100%) rotate(10deg); }
+}
+
+@keyframes iconPulseSpin {
+  0% { transform: scale(0.95) rotate(-8deg); }
+  100% { transform: scale(1.22) rotate(8deg); }
+}
+
+@keyframes suspenseShake {
+  0%, 100% { transform: translate(0, 0) scale(1.02); }
+  10% { transform: translate(-2px, -1px) rotate(-1.5deg) scale(1.03); }
+  20% { transform: translate(2px, 1px) rotate(1.5deg) scale(1.03); }
+  30% { transform: translate(-3px, 1px) rotate(-2.5deg) scale(1.04); }
+  40% { transform: translate(3px, -1px) rotate(2.5deg) scale(1.04); }
+  50% { transform: translate(-4px, -2px) rotate(-3.5deg) scale(1.05); }
+  60% { transform: translate(4px, 2px) rotate(3.5deg) scale(1.06); }
+  70% { transform: translate(-5px, 1px) rotate(-4.5deg) scale(1.07); }
+  80% { transform: translate(5px, -1px) rotate(4.5deg) scale(1.08); }
+  90% { transform: translate(-3px, 2px) rotate(-3deg) scale(1.09); }
+}
+
 @keyframes boxShake {
   0%, 100% { transform: rotate(0deg) scale(1); }
   20% { transform: rotate(-5deg) scale(1.05); }

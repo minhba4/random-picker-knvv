@@ -1339,8 +1339,8 @@
       if (box.type === "secret") {
         li.className = "result-item combat-result-secret";
         li.innerHTML = `
-          <span class="result-rank">🔮</span>
-          <span class="result-name"><strong>Hộp Mù Secret (Đơn):</strong> ${escapeHtml(box.fighters[0])}</span>
+          <span class="result-rank">⚜️</span>
+          <span class="result-name"><strong>Hộp Mù Secret (Đặc cách):</strong> ${escapeHtml(box.fighters[0])}</span>
         `;
       } else {
         li.className = "result-item";
@@ -1363,8 +1363,8 @@
     }
   }
 
-  function openSingleBox(box) {
-    if (box.opened) return;
+  function openSingleBox(box, skipSuspense = false) {
+    if (box.opened || box.isOpening) return;
     if (box.type === "pair" && !combatSecretOpened) {
       showToast("Số lượng lẻ — hãy mở Hộp Mù Secret ở trên trước nhé!");
       const secretBox = combatBoxes.find((b) => b.type === "secret");
@@ -1376,22 +1376,41 @@
       return;
     }
 
-    box.el.classList.add("is-shaking");
-    playTone(box.type === "secret" ? 784 : 587, 0.12, "triangle", 0.14);
+    box.isOpening = true;
+    const hintEl = box.el.querySelector(".box-tap-hint");
+    const delayMs = skipSuspense ? 320 : 2000;
+
+    if (!skipSuspense) {
+      box.el.classList.add("is-suspense");
+      if (hintEl) hintEl.textContent = "⏳ Đang giải mã bí mật...";
+      combatCommentaryText.textContent =
+        box.type === "secret"
+          ? "⚜️ Đang mở Hộp Mù Secret... Ai sẽ là người may mắn tiến thẳng vào vòng trong?!"
+          : `🎁 Đang mở ${box.title}... Hồi hộp chờ xem ai sẽ đối đầu!`;
+
+      // Rising suspense drumbeat ticks over 2 seconds
+      for (let step = 0; step < 8; step++) {
+        playTone(300 + step * 55, 0.07, "triangle", 0.07, step * 0.22);
+      }
+    } else {
+      box.el.classList.add("is-shaking");
+      playTone(box.type === "secret" ? 784 : 587, 0.12, "triangle", 0.14);
+    }
 
     setTimeout(() => {
-      box.el.classList.remove("is-shaking");
+      box.isOpening = false;
+      box.el.classList.remove("is-shaking", "is-suspense");
       box.opened = true;
       box.el.classList.add("is-opened");
 
       if (box.type === "secret") {
         combatSecretOpened = true;
         box.el.innerHTML = `
-          <span class="box-title">🔮 Hộp Mù Secret · Bốc Đơn</span>
+          <span class="box-title">⚜️ Hộp Mù Secret · Tiến thẳng vòng trong</span>
           <div class="box-secret-winner">${escapeHtml(box.fighters[0])}</div>
-          <span class="box-tap-hint">Không ghép cặp (lẻ)</span>
+          <span class="box-tap-hint">Thí sinh may mắn đặc cách</span>
         `;
-        combatCommentaryText.textContent = `🔮 Hộp Mù Secret đã mở! ${box.fighters[0]} là thí sinh đơn! Giờ hãy mở các hộp cặp đấu bên dưới.`;
+        combatCommentaryText.textContent = `⚜️ Hộp Mù Secret đã mở! ${box.fighters[0]} tiến thẳng vào vòng trong! Giờ hãy mở các hộp cặp đấu bên dưới.`;
         playWinnerFanfare();
         launchConfetti();
       } else {
@@ -1408,7 +1427,7 @@
       }
 
       updateCombatResultsUI();
-    }, 280);
+    }, delayMs);
   }
 
   function createBlindBoxes() {
@@ -1441,9 +1460,9 @@
       secretEl.type = "button";
       secretEl.className = "blind-box is-secret";
       secretEl.innerHTML = `
-        <span class="box-title">🔮 Hộp Mù Secret (Bốc Trước)</span>
-        <span class="box-gift-icon">🎁</span>
-        <span class="box-tap-hint">Bấm để mở thí sinh đơn</span>
+        <span class="box-title">⚜️ Hộp Mù Secret</span>
+        <span class="box-gift-icon">🌟</span>
+        <span class="box-tap-hint">Bấm để mở bí mật</span>
       `;
 
       const secretBox = {
@@ -1498,7 +1517,7 @@
     reshuffleBoxesBtn.hidden = false;
 
     combatCommentaryText.textContent = hasOdd
-      ? `🔮 Đã tạo 1 Hộp Mù Secret + ${shuffled.length / 2} hộp cặp đấu! Hãy mở Hộp Mù Secret trước!`
+      ? `⚜️ Đã tạo 1 Hộp Mù Secret + ${shuffled.length / 2} hộp cặp đấu! Hãy mở Hộp Mù Secret trước!`
       : `🎁 Đã tạo ${shuffled.length / 2} hộp mù cặp đấu! Bấm vào từng hộp để mở.`;
 
     updateCombatResultsUI();
@@ -1520,7 +1539,7 @@
     ordered.forEach((box, i) => {
       setTimeout(() => {
         if (box.type === "secret") combatSecretOpened = true;
-        openSingleBox(box);
+        openSingleBox(box, true);
       }, i * 320);
     });
   });
@@ -1531,7 +1550,7 @@
     const groupTitle = combatGroupInput.value.trim();
     const lines = opened.map((b) =>
       b.type === "secret"
-        ? `🔮 Hộp Mù Secret (Đơn): ${b.fighters[0]}`
+        ? `⚜️ Hộp Mù Secret (Đặc cách): ${b.fighters[0]}`
         : `${b.pairIndex}. ${b.fighters[0]} vs ${b.fighters[1]}`
     );
     const text = groupTitle ? `${groupTitle}\n${lines.join("\n")}` : lines.join("\n");
