@@ -1587,7 +1587,7 @@
     reshuffleBoxesBtn.hidden = false;
 
     combatCommentaryText.textContent = hasOdd
-      ? `⚜️ Đã tạo 1 Hộp Mù Secret + ${shuffled.length / 2} hộp cặp đấu! Hãy mở Hộp Mù Secret trước!`
+      ? `⚜️ Đã tạo 1 hộp mù Secret + ${shuffled.length / 2} hộp mù cặp đấu. Hãy mở hộp mù Secret trước!`
       : `🎁 Đã tạo ${shuffled.length / 2} hộp mù cặp đấu! Bấm vào từng hộp để mở.`;
 
     updateCombatResultsUI();
