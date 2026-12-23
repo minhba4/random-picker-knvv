@@ -71,6 +71,7 @@
   const raceAgainBtn = document.getElementById("raceAgainBtn");
 
   const raceStatusBadge = document.getElementById("raceStatusBadge");
+  const groupNameInput = document.getElementById("groupNameInput");
   const weatherBadge = document.getElementById("weatherBadge");
   const commentaryText = document.getElementById("commentaryText");
   const trackViewport = document.getElementById("trackViewport");
@@ -1013,10 +1014,27 @@
     reader.readAsText(file, "UTF-8");
   });
 
+  // Save group name in localStorage
+  if (groupNameInput) {
+    try {
+      const savedGroup = localStorage.getItem("knvv_group_name");
+      if (savedGroup !== null) {
+        groupNameInput.value = savedGroup;
+      }
+    } catch {}
+    groupNameInput.addEventListener("input", () => {
+      try {
+        localStorage.setItem("knvv_group_name", groupNameInput.value);
+      } catch {}
+    });
+  }
+
   // Export & Copy
   copyListBtn.addEventListener("click", async () => {
     if (!finishedOrder.length) return;
-    const text = finishedOrder.map((r) => `${r.actualRank}. ${r.name}`).join("\n");
+    const groupTitle = groupNameInput ? groupNameInput.value.trim() : "";
+    const lines = finishedOrder.map((r) => `${r.actualRank}. ${r.name}`);
+    const text = groupTitle ? `${groupTitle}\n${lines.join("\n")}` : lines.join("\n");
     try {
       await navigator.clipboard.writeText(text);
       showToast("Đã sao chép danh sách theo thứ tự 1 → " + finishedOrder.length);

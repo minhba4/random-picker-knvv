@@ -358,11 +358,57 @@ body {
   align-items: center;
 }
 
+.track-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .track-title-group {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.group-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.group-name-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.group-name-input {
+  width: 300px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.group-name-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.group-name-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #162544;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
 }
 
 .track-controls {

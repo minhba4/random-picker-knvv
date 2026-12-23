@@ -26,10 +26,21 @@
       <!-- Top Full-Width Landscape Race Track -->
       <section class="card track-card" aria-labelledby="trackHeading">
         <div class="card-header track-header">
-          <div class="track-title-group">
-            <h2 id="trackHeading">Đường đua trực tiếp</h2>
-            <span id="raceStatusBadge" class="status-pill status-idle">Sẵn sàng</span>
-            <span id="weatherBadge" class="status-pill weather-pill">☀️ Nắng rực rỡ</span>
+          <div class="track-title-stack">
+            <div class="track-title-group">
+              <h2 id="trackHeading">Đường đua trực tiếp</h2>
+              <span id="raceStatusBadge" class="status-pill status-idle">Sẵn sàng</span>
+              <span id="weatherBadge" class="status-pill weather-pill">☀️ Nắng rực rỡ</span>
+            </div>
+            <div class="group-name-row">
+              <label for="groupNameInput" class="group-name-label">🏆 Bảng đấu:</label>
+              <input
+                id="groupNameInput"
+                class="group-name-input"
+                type="text"
+                placeholder="Nhập tên bảng đấu (VD: Bảng A - Đối kháng)..."
+              />
+            </div>
           </div>
 
           <div class="track-controls">
