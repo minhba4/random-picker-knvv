@@ -1378,15 +1378,14 @@
 
     box.isOpening = true;
     const hintEl = box.el.querySelector(".box-tap-hint");
-    const delayMs = skipSuspense ? 320 : 2000;
+    const useSuspense = box.type === "secret" && !skipSuspense;
+    const delayMs = useSuspense ? 2000 : 280;
 
-    if (!skipSuspense) {
+    if (useSuspense) {
       box.el.classList.add("is-suspense");
       if (hintEl) hintEl.textContent = "⏳ Đang giải mã bí mật...";
       combatCommentaryText.textContent =
-        box.type === "secret"
-          ? "⚜️ Đang mở Hộp Mù Secret... Ai sẽ là người may mắn tiến thẳng vào vòng trong?!"
-          : `🎁 Đang mở ${box.title}... Hồi hộp chờ xem ai sẽ đối đầu!`;
+        "⚜️ Đang mở Hộp Mù Secret... Ai sẽ là người may mắn tiến thẳng vào vòng trong?!";
 
       // Rising suspense drumbeat ticks over 2 seconds
       for (let step = 0; step < 8; step++) {
