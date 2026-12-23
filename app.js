@@ -265,7 +265,9 @@
 
   function updateCountBadge() {
     const names = parseNames(namesInput.value, true);
-    countBadge.textContent = `${names.length} tên`;
+    const ev = typeof getSelectedRaceEvent === "function" ? getSelectedRaceEvent() : null;
+    const unit = ev && ev.isTeam ? "đội" : "VĐV";
+    countBadge.textContent = `${names.length} ${unit}`;
     try {
       localStorage.setItem("knvv_race_names", namesInput.value);
     } catch {}
@@ -1109,16 +1111,19 @@
         {
           id: "a_dong_doi_nam",
           label: "Quyền Đồng Đội Nam - Long Hổ Quyền",
+          isTeam: true,
           names: ["FPL Hải Phòng", "Rooster Squad", "FPOLY Hà Nội", "3 chú gián", "Mr Mmm"],
         },
         {
           id: "a_dong_doi_nu",
           label: "Quyền Đồng Đội Nữ - Thập Tự Quyền",
+          isTeam: true,
           names: ["FPL VĨNH PHÚC", "FPT PHOENIX", "FPOLY", "Tam Đa", "Em xinh say HaloHola"],
         },
         {
           id: "a_vo_nhac",
           label: "Võ Nhạc",
+          isTeam: true,
           names: ["VMAC", "HolaPeace"],
         },
       ],
@@ -1650,7 +1655,7 @@
 
   function updateCombatCount() {
     const names = parseNames(combatNamesInput.value, true);
-    combatCountBadge.textContent = `${names.length} tên`;
+    combatCountBadge.textContent = `${names.length} VĐV`;
     try {
       localStorage.setItem("knvv_combat_names", combatNamesInput.value);
     } catch {}
