@@ -28,13 +28,44 @@
   <div class="app-shell">
     <!-- Header -->
     <header class="top-bar">
+      <div class="top-actions-left">
+        <button id="backHomeBtn" class="btn btn-sm btn-secondary" type="button" hidden>
+          &larr; Chọn nội dung
+        </button>
+      </div>
       <div class="brand">
         <img src="logo.png" alt="FPT Khơi Nguồn Võ Việt" class="brand-logo" />
       </div>
     </header>
 
-    <!-- Main Layout (Landscape Track on top, Setup & Results below) -->
-    <main class="main-stack">
+    <!-- Landing Mode Selector -->
+    <section id="homeModeView" class="home-selector" aria-labelledby="homeHeading">
+      <div class="home-intro">
+        <h1 id="homeHeading">Chọn nội dung thi đấu</h1>
+        <p>Chọn hình thức bốc thăm phù hợp với nội dung của bạn</p>
+      </div>
+
+      <div class="mode-cards">
+        <button id="chooseCombatBtn" class="mode-card mode-card-combat" type="button">
+          <span class="mode-icon" aria-hidden="true">🥊</span>
+          <span class="mode-badge">Hộp mù ghép cặp</span>
+          <h2>Nội dung Đối kháng</h2>
+          <p>Mở hộp mù bí ẩn để chia cặp đấu ngẫu nhiên. Nếu số lượng lẻ, 1 thí sinh được giữ trong <strong>Hộp Mù Secret</strong> bốc trước.</p>
+          <span class="mode-cta">Vào phòng bốc thăm &rarr;</span>
+        </button>
+
+        <button id="chooseRaceBtn" class="mode-card mode-card-race" type="button">
+          <span class="mode-icon" aria-hidden="true">🏁</span>
+          <span class="mode-badge">Đường đua 500m</span>
+          <h2>Nội dung Quyền &amp; Võ nhạc</h2>
+          <p>Các con vật tranh tài trên đường đua với 7 kiểu thời tiết ngẫu nhiên để xếp thứ tự thi đấu từ 1 đến hết.</p>
+          <span class="mode-cta">Vào đường đua &rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Mode 1: Race Track (Quyền & Võ nhạc) -->
+    <main id="raceModeView" class="main-stack" hidden>
       <!-- Top Full-Width Landscape Race Track -->
       <section class="card track-card" aria-labelledby="trackHeading">
         <div class="card-header track-header">
@@ -207,6 +238,113 @@
 
           <ol id="resultsList" class="results-list">
             <li class="results-empty">Các con vật về đích sẽ xuất hiện tại đây theo đúng thứ tự từ 1 đến hết.</li>
+          </ol>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mode 2: Combat Blind Box Pairing (Đối kháng) -->
+    <main id="combatModeView" class="main-stack" hidden>
+      <!-- Top Full-Width Blind Box Arena -->
+      <section class="card combat-arena-card" aria-labelledby="combatHeading">
+        <div class="card-header track-header">
+          <div class="track-title-stack">
+            <div class="track-title-group">
+              <h2 id="combatHeading">Bốc thăm Hộp Mù Đối Kháng</h2>
+              <span id="combatStatusBadge" class="status-pill status-idle">Sẵn sàng</span>
+            </div>
+            <div class="group-name-row">
+              <label for="combatGroupInput" class="group-name-label">🏆 Bảng đấu:</label>
+              <input
+                id="combatGroupInput"
+                class="group-name-input"
+                type="text"
+                placeholder="VD: Bảng A - Đối kháng Nam..."
+              />
+              <span id="combatGroupOfficial" class="group-name-official" hidden></span>
+              <button id="combatGroupToggleBtn" class="btn btn-sm btn-secondary group-name-btn" type="button" title="Xác nhận tên bảng đấu">
+                ✓
+              </button>
+            </div>
+          </div>
+
+          <div class="track-controls">
+            <button id="createBoxesBtn" class="btn btn-sm btn-primary" type="button">
+              🎁 Tạo hộp mù!
+            </button>
+            <button id="revealAllBoxesBtn" class="btn btn-sm btn-secondary" type="button" hidden>
+              ✨ Mở tất cả
+            </button>
+            <button id="reshuffleBoxesBtn" class="btn btn-sm btn-primary" type="button" hidden>
+              🔄 Bốc lại
+            </button>
+          </div>
+        </div>
+
+        <div id="combatCommentaryBar" class="commentary-bar" aria-live="polite">
+          <span class="commentary-icon" aria-hidden="true">🎁</span>
+          <span id="combatCommentaryText" class="commentary-text">Nhập danh sách tên bên dưới rồi nhấn "Tạo hộp mù!" để bắt đầu ghép cặp đối kháng.</span>
+        </div>
+
+        <div id="blindBoxArena" class="blindbox-arena">
+          <div class="blindbox-empty">
+            <div class="empty-animals" aria-hidden="true">🎁 🥊 🔮</div>
+            <p>Nhập ít nhất <strong>2 tên</strong> rồi nhấn <strong>🎁 Tạo hộp mù!</strong> để chia cặp ngẫu nhiên.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom 2-Column Panel: Combat Input & Matchup Results -->
+      <div class="bottom-grid">
+        <section class="card setup-card" aria-labelledby="combatSetupHeading">
+          <div class="card-header">
+            <div>
+              <h2 id="combatSetupHeading">Danh sách thi đấu</h2>
+              <p class="card-desc">Mỗi dòng một tên, hoặc kéo thả file <code>.txt</code> / <code>.csv</code> vào đây.</p>
+            </div>
+            <span id="combatCountBadge" class="count-badge">0 tên</span>
+          </div>
+
+          <div id="combatDropZone" class="drop-zone">
+            <textarea
+              id="combatNamesInput"
+              rows="8"
+              placeholder="Nhập hoặc dán danh sách tên vào đây (mỗi dòng 1 tên)..."
+              spellcheck="false"
+            ></textarea>
+            <div class="drop-overlay" aria-hidden="true">
+              <span>📄 Thả file .txt hoặc .csv vào đây</span>
+            </div>
+          </div>
+
+          <div class="quick-tools">
+            <button id="combatSampleBtn" class="btn btn-sm btn-secondary" type="button">✨ Dùng danh sách mẫu</button>
+            <button id="combatDedupeBtn" class="btn btn-sm btn-ghost" type="button">🧹 Lọc trùng</button>
+            <button id="combatClearBtn" class="btn btn-sm btn-ghost text-danger" type="button">🗑️ Xoá hết</button>
+          </div>
+
+          <div class="primary-actions">
+            <button id="combatStartBtn" class="btn btn-primary btn-lg" type="button">
+              <span>🎁 Tạo hộp mù ghép cặp!</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card results-card" aria-labelledby="combatResultsHeading">
+          <div class="card-header">
+            <div>
+              <h2 id="combatResultsHeading">Danh sách cặp đấu</h2>
+              <p id="combatResultsSubtitle" class="card-desc">Chưa mở hộp nào</p>
+            </div>
+          </div>
+
+          <div class="results-actions" id="combatResultsActions" hidden>
+            <button id="combatCopyBtn" class="btn btn-sm btn-secondary" type="button">📋 Sao chép cặp đấu</button>
+            <button id="combatExportCsvBtn" class="btn btn-sm btn-ghost" type="button">⬇️ Tải CSV</button>
+          </div>
+
+          <ol id="combatResultsList" class="results-list">
+            <li class="results-empty">Kết quả từng cặp đấu (và Hộp Mù Secret nếu lẻ) sẽ hiện tại đây sau khi bạn mở hộp.</li>
           </ol>
         </section>
       </div>

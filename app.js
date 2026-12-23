@@ -1125,6 +1125,38 @@
     showToast("Đã tải xuống ket-qua-duong-dua.csv");
   });
 
+  // Mode Navigation & Combat Mode Elements
+  const backHomeBtn = document.getElementById("backHomeBtn");
+  const homeModeView = document.getElementById("homeModeView");
+  const raceModeView = document.getElementById("raceModeView");
+  const combatModeView = document.getElementById("combatModeView");
+  const chooseCombatBtn = document.getElementById("chooseCombatBtn");
+  const chooseRaceBtn = document.getElementById("chooseRaceBtn");
+
+  const combatGroupInput = document.getElementById("combatGroupInput");
+  const combatGroupOfficial = document.getElementById("combatGroupOfficial");
+  const combatGroupToggleBtn = document.getElementById("combatGroupToggleBtn");
+  const combatStatusBadge = document.getElementById("combatStatusBadge");
+  const createBoxesBtn = document.getElementById("createBoxesBtn");
+  const revealAllBoxesBtn = document.getElementById("revealAllBoxesBtn");
+  const reshuffleBoxesBtn = document.getElementById("reshuffleBoxesBtn");
+  const combatCommentaryText = document.getElementById("combatCommentaryText");
+  const blindBoxArena = document.getElementById("blindBoxArena");
+
+  const combatDropZone = document.getElementById("combatDropZone");
+  const combatNamesInput = document.getElementById("combatNamesInput");
+  const combatCountBadge = document.getElementById("combatCountBadge");
+  const combatSampleBtn = document.getElementById("combatSampleBtn");
+  const combatDedupeBtn = document.getElementById("combatDedupeBtn");
+  const combatClearBtn = document.getElementById("combatClearBtn");
+  const combatStartBtn = document.getElementById("combatStartBtn");
+
+  const combatResultsSubtitle = document.getElementById("combatResultsSubtitle");
+  const combatResultsActions = document.getElementById("combatResultsActions");
+  const combatCopyBtn = document.getElementById("combatCopyBtn");
+  const combatExportCsvBtn = document.getElementById("combatExportCsvBtn");
+  const combatResultsList = document.getElementById("combatResultsList");
+
   // Init: restore saved names or load sample names so the track is immediately visible
   try {
     const saved = localStorage.getItem("knvv_race_names");
@@ -1138,4 +1170,412 @@
   }
   applyRandomWeather(true);
   updateCountBadge();
+
+  // ===== Mode Switching =====
+  function switchView(mode) {
+    homeModeView.hidden = mode !== "home";
+    raceModeView.hidden = mode !== "race";
+    combatModeView.hidden = mode !== "combat";
+    backHomeBtn.hidden = mode === "home";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  chooseRaceBtn.addEventListener("click", () => switchView("race"));
+  chooseCombatBtn.addEventListener("click", () => switchView("combat"));
+  backHomeBtn.addEventListener("click", () => {
+    if (isRacing) {
+      clearInterval(countdownTimer);
+      cancelAnimationFrame(rafId);
+      countdownOverlay.hidden = true;
+      isRacing = false;
+      setControlsDisabled(false);
+      quickStartBtn.hidden = false;
+      skipRaceBtn.hidden = true;
+      raceAgainBtn.hidden = true;
+      raceTrack.classList.remove("is-racing");
+      setStatus("idle", "Sẵn sàng");
+    }
+    switchView("home");
+  });
+
+  // ===== Combat Mode: Blind Box Pairing =====
+  let combatBoxes = []; // { id, type: 'secret' | 'pair', title, fighters: string[], opened: boolean, el: HTMLElement }
+  let combatSecretOpened = true;
+  let combatGroupLocked = false;
+
+  function setCombatGroupLocked(locked) {
+    const val = combatGroupInput.value.trim();
+    if (locked && !val) {
+      showToast("Vui lòng nhập tên bảng đấu trước!");
+      combatGroupInput.focus();
+      return;
+    }
+    combatGroupLocked = locked;
+    if (locked) {
+      combatGroupOfficial.textContent = val;
+      combatGroupOfficial.hidden = false;
+      combatGroupInput.hidden = true;
+      combatGroupToggleBtn.textContent = "Sửa";
+    } else {
+      combatGroupOfficial.hidden = true;
+      combatGroupInput.hidden = false;
+      combatGroupToggleBtn.textContent = "✓";
+    }
+    try {
+      localStorage.setItem("knvv_combat_group_locked", String(locked));
+    } catch {}
+  }
+
+  try {
+    const savedCGroup = localStorage.getItem("knvv_combat_group_name");
+    if (savedCGroup !== null) combatGroupInput.value = savedCGroup;
+    if (localStorage.getItem("knvv_combat_group_locked") === "true" && combatGroupInput.value.trim()) {
+      setCombatGroupLocked(true);
+    }
+  } catch {}
+
+  combatGroupInput.addEventListener("input", () => {
+    try {
+      localStorage.setItem("knvv_combat_group_name", combatGroupInput.value);
+    } catch {}
+  });
+  combatGroupInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      setCombatGroupLocked(true);
+    }
+  });
+  combatGroupToggleBtn.addEventListener("click", () => {
+    setCombatGroupLocked(!combatGroupLocked);
+    if (!combatGroupLocked) combatGroupInput.focus();
+  });
+
+  function updateCombatCount() {
+    const names = parseNames(combatNamesInput.value, true);
+    combatCountBadge.textContent = `${names.length} tên`;
+    try {
+      localStorage.setItem("knvv_combat_names", combatNamesInput.value);
+    } catch {}
+  }
+
+  combatNamesInput.addEventListener("input", updateCombatCount);
+
+  combatSampleBtn.addEventListener("click", () => {
+    combatNamesInput.value = [...SAMPLE_NAMES, "Thảo Vy"].join("\n");
+    updateCombatCount();
+    showToast("Đã tải danh sách mẫu 9 người (có Hộp Mù Secret)!");
+  });
+
+  combatDedupeBtn.addEventListener("click", () => {
+    const names = parseNames(combatNamesInput.value, true);
+    const seen = new Set();
+    const unique = [];
+    for (const n of names) {
+      const key = n.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(n);
+      }
+    }
+    const removed = names.length - unique.length;
+    combatNamesInput.value = unique.join("\n");
+    updateCombatCount();
+    showToast(removed > 0 ? `Đã lọc bỏ ${removed} tên trùng.` : "Không có tên trùng lặp.");
+  });
+
+  combatClearBtn.addEventListener("click", () => {
+    combatNamesInput.value = "";
+    updateCombatCount();
+    combatNamesInput.focus();
+  });
+
+  // Drag & drop for combat textarea
+  ["dragenter", "dragover"].forEach((evt) => {
+    combatDropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      combatDropZone.classList.add("drag-over");
+    });
+  });
+  ["dragleave", "drop"].forEach((evt) => {
+    combatDropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      combatDropZone.classList.remove("drag-over");
+    });
+  });
+  combatDropZone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      const isCsv = file.name.toLowerCase().endsWith(".csv");
+      const extracted = text
+        .split(/\r?\n/)
+        .map((line) => (isCsv ? line.split(",")[0] : line).replace(/^["']|["']$/g, "").trim())
+        .filter(Boolean);
+      combatNamesInput.value = extracted.join("\n");
+      updateCombatCount();
+      showToast(`Đã nhập ${extracted.length} tên từ ${file.name}`);
+    };
+    reader.readAsText(file, "UTF-8");
+  });
+
+  function updateCombatResultsUI() {
+    const openedBoxes = combatBoxes.filter((b) => b.opened);
+    const total = combatBoxes.length;
+    combatResultsSubtitle.textContent = `${openedBoxes.length} / ${total} hộp đã mở`;
+
+    if (openedBoxes.length === 0) {
+      combatResultsList.innerHTML = `<li class="results-empty">Kết quả từng cặp đấu (và Hộp Mù Secret nếu lẻ) sẽ hiện tại đây sau khi bạn mở hộp.</li>`;
+      combatResultsActions.hidden = true;
+      return;
+    }
+
+    combatResultsList.innerHTML = "";
+    openedBoxes.forEach((box) => {
+      const li = document.createElement("li");
+      if (box.type === "secret") {
+        li.className = "result-item combat-result-secret";
+        li.innerHTML = `
+          <span class="result-rank">🔮</span>
+          <span class="result-name"><strong>Hộp Mù Secret (Đơn):</strong> ${escapeHtml(box.fighters[0])}</span>
+        `;
+      } else {
+        li.className = "result-item";
+        li.innerHTML = `
+          <span class="result-rank">${box.pairIndex}</span>
+          <span class="result-name">${escapeHtml(box.fighters[0])} <span style="color:#fb7185;font-weight:800;">🆚</span> ${escapeHtml(box.fighters[1])}</span>
+        `;
+      }
+      combatResultsList.appendChild(li);
+    });
+
+    if (openedBoxes.length === total) {
+      combatStatusBadge.className = "status-pill status-done";
+      combatStatusBadge.textContent = "Đã mở hết!";
+      combatResultsActions.hidden = false;
+      revealAllBoxesBtn.hidden = true;
+      combatCommentaryText.textContent = "🎉 Tất cả hộp mù đã được mở! Danh sách cặp đấu đã hoàn tất.";
+    } else {
+      combatResultsActions.hidden = false;
+    }
+  }
+
+  function openSingleBox(box) {
+    if (box.opened) return;
+    if (box.type === "pair" && !combatSecretOpened) {
+      showToast("Số lượng lẻ — hãy mở Hộp Mù Secret ở trên trước nhé!");
+      const secretBox = combatBoxes.find((b) => b.type === "secret");
+      if (secretBox && secretBox.el) {
+        secretBox.el.classList.remove("is-shaking");
+        void secretBox.el.offsetWidth;
+        secretBox.el.classList.add("is-shaking");
+      }
+      return;
+    }
+
+    box.el.classList.add("is-shaking");
+    playTone(box.type === "secret" ? 784 : 587, 0.12, "triangle", 0.14);
+
+    setTimeout(() => {
+      box.el.classList.remove("is-shaking");
+      box.opened = true;
+      box.el.classList.add("is-opened");
+
+      if (box.type === "secret") {
+        combatSecretOpened = true;
+        box.el.innerHTML = `
+          <span class="box-title">🔮 Hộp Mù Secret · Bốc Đơn</span>
+          <div class="box-secret-winner">${escapeHtml(box.fighters[0])}</div>
+          <span class="box-tap-hint">Không ghép cặp (lẻ)</span>
+        `;
+        combatCommentaryText.textContent = `🔮 Hộp Mù Secret đã mở! ${box.fighters[0]} là thí sinh đơn! Giờ hãy mở các hộp cặp đấu bên dưới.`;
+        playWinnerFanfare();
+        launchConfetti();
+      } else {
+        box.el.innerHTML = `
+          <span class="box-title">🥊 ${box.title}</span>
+          <div class="box-matchup">
+            <span class="box-fighter">${escapeHtml(box.fighters[0])}</span>
+            <span class="box-vs">VS</span>
+            <span class="box-fighter">${escapeHtml(box.fighters[1])}</span>
+          </div>
+        `;
+        combatCommentaryText.textContent = `🥊 ${box.title}: ${box.fighters[0]} đối đầu ${box.fighters[1]}!`;
+        playTone(880, 0.15, "triangle", 0.12);
+      }
+
+      updateCombatResultsUI();
+    }, 280);
+  }
+
+  function createBlindBoxes() {
+    const names = parseNames(combatNamesInput.value, true);
+    if (names.length < 2) {
+      showToast("Vui lòng nhập ít nhất 2 tên để chia cặp!");
+      combatNamesInput.focus();
+      return;
+    }
+
+    ensureAudio();
+    const shuffled = shuffleArray(names);
+    combatBoxes = [];
+    blindBoxArena.innerHTML = "";
+
+    const hasOdd = shuffled.length % 2 === 1;
+    combatSecretOpened = !hasOdd;
+
+    if (hasOdd) {
+      const secretWinner = shuffled.shift();
+      const secretStage = document.createElement("div");
+      secretStage.className = "secret-box-stage";
+
+      const hint = document.createElement("div");
+      hint.className = "secret-stage-hint";
+      hint.textContent = `⚠️ Có ${names.length} thí sinh (số lẻ) — Mở Hộp Mù Secret trước để chọn 1 thí sinh đơn!`;
+      secretStage.appendChild(hint);
+
+      const secretEl = document.createElement("button");
+      secretEl.type = "button";
+      secretEl.className = "blind-box is-secret";
+      secretEl.innerHTML = `
+        <span class="box-title">🔮 Hộp Mù Secret (Bốc Trước)</span>
+        <span class="box-gift-icon">🎁</span>
+        <span class="box-tap-hint">Bấm để mở thí sinh đơn</span>
+      `;
+
+      const secretBox = {
+        id: "secret",
+        type: "secret",
+        title: "Hộp Mù Secret",
+        fighters: [secretWinner],
+        opened: false,
+        el: secretEl,
+      };
+      secretEl.addEventListener("click", () => openSingleBox(secretBox));
+      combatBoxes.push(secretBox);
+      secretStage.appendChild(secretEl);
+      blindBoxArena.appendChild(secretStage);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "pair-boxes-grid";
+
+    for (let i = 0; i < shuffled.length; i += 2) {
+      const pairIndex = i / 2 + 1;
+      const title = `Cặp đấu ${pairIndex}`;
+      const boxEl = document.createElement("button");
+      boxEl.type = "button";
+      boxEl.className = "blind-box";
+      boxEl.innerHTML = `
+        <span class="box-title">🥊 ${title}</span>
+        <span class="box-gift-icon">🎁</span>
+        <span class="box-tap-hint">Bấm để mở cặp</span>
+      `;
+
+      const pairBox = {
+        id: `pair_${pairIndex}`,
+        type: "pair",
+        pairIndex,
+        title,
+        fighters: [shuffled[i], shuffled[i + 1]],
+        opened: false,
+        el: boxEl,
+      };
+      boxEl.addEventListener("click", () => openSingleBox(pairBox));
+      combatBoxes.push(pairBox);
+      grid.appendChild(boxEl);
+    }
+
+    blindBoxArena.appendChild(grid);
+
+    combatStatusBadge.className = "status-pill status-racing";
+    combatStatusBadge.textContent = "Đang bốc thăm";
+    createBoxesBtn.hidden = true;
+    revealAllBoxesBtn.hidden = false;
+    reshuffleBoxesBtn.hidden = false;
+
+    combatCommentaryText.textContent = hasOdd
+      ? `🔮 Đã tạo 1 Hộp Mù Secret + ${shuffled.length / 2} hộp cặp đấu! Hãy mở Hộp Mù Secret trước!`
+      : `🎁 Đã tạo ${shuffled.length / 2} hộp mù cặp đấu! Bấm vào từng hộp để mở.`;
+
+    updateCombatResultsUI();
+    playTone(660, 0.14, "triangle", 0.12);
+  }
+
+  createBoxesBtn.addEventListener("click", createBlindBoxes);
+  combatStartBtn.addEventListener("click", createBlindBoxes);
+  reshuffleBoxesBtn.addEventListener("click", createBlindBoxes);
+
+  revealAllBoxesBtn.addEventListener("click", () => {
+    const unopened = combatBoxes.filter((b) => !b.opened);
+    if (!unopened.length) return;
+    // Open secret first, then pairs sequentially
+    const ordered = [
+      ...unopened.filter((b) => b.type === "secret"),
+      ...unopened.filter((b) => b.type === "pair"),
+    ];
+    ordered.forEach((box, i) => {
+      setTimeout(() => {
+        if (box.type === "secret") combatSecretOpened = true;
+        openSingleBox(box);
+      }, i * 320);
+    });
+  });
+
+  combatCopyBtn.addEventListener("click", async () => {
+    const opened = combatBoxes.filter((b) => b.opened);
+    if (!opened.length) return;
+    const groupTitle = combatGroupInput.value.trim();
+    const lines = opened.map((b) =>
+      b.type === "secret"
+        ? `🔮 Hộp Mù Secret (Đơn): ${b.fighters[0]}`
+        : `${b.pairIndex}. ${b.fighters[0]} vs ${b.fighters[1]}`
+    );
+    const text = groupTitle ? `${groupTitle}\n${lines.join("\n")}` : lines.join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Đã sao chép danh sách cặp đấu!");
+    } catch {
+      showToast("Không thể truy cập clipboard.");
+    }
+  });
+
+  combatExportCsvBtn.addEventListener("click", () => {
+    const opened = combatBoxes.filter((b) => b.opened);
+    if (!opened.length) return;
+    const header = "Loại/Trận,Thí sinh 1,Thí sinh 2\n";
+    const rows = opened
+      .map((b) => {
+        const f1 = `"${(b.fighters[0] || "").replace(/"/g, '""')}"`;
+        const f2 = b.fighters[1] ? `"${b.fighters[1].replace(/"/g, '""')}"` : '""';
+        return `"${b.title}",${f1},${f2}`;
+      })
+      .join("\n");
+    const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ket-qua-doi-khang.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Đã tải xuống ket-qua-doi-khang.csv");
+  });
+
+  // Init combat names
+  try {
+    const savedCombat = localStorage.getItem("knvv_combat_names");
+    if (savedCombat !== null && savedCombat.trim().length > 0) {
+      combatNamesInput.value = savedCombat;
+    } else {
+      combatNamesInput.value = [...SAMPLE_NAMES, "Thảo Vy"].join("\n");
+    }
+  } catch {
+    combatNamesInput.value = [...SAMPLE_NAMES, "Thảo Vy"].join("\n");
+  }
+  updateCombatCount();
 })();
