@@ -1129,6 +1129,42 @@
         },
       ],
     },
+    {
+      id: "bang_d",
+      label: "Bảng D",
+      events: [
+        {
+          id: "d_khoi_quyen_dong_doi",
+          label: "Quyền Đồng Đội - Khởi Quyền",
+          isTeam: true,
+          names: [
+            "Vovinam FPT Bắc Ninh 1",
+            "Vovinam FSC Thanh Hóa",
+            "FSCBG",
+            "Mầm non võ thuật",
+            "Võ sĩ nhí",
+            "Biệt đội siêu quậy",
+            "À đây là 3A1",
+            "Nhỏ mà có võ",
+            "Khỉ con lon ton",
+            "À đây là 5A1",
+            "Vovinam Hana 1",
+          ],
+        },
+        {
+          id: "d_vo_nhac",
+          label: "Võ Nhạc",
+          isTeam: true,
+          names: [
+            "Vovinam FPT Bắc Ninh 1",
+            "Vovinam FSC Thanh Hóa",
+            "FSCBG",
+            "Em bé Đông Quan",
+            "Vovinam Hana 1",
+          ],
+        },
+      ],
+    },
   ];
 
   function getSelectedRaceBracket() {
