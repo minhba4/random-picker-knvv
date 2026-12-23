@@ -1507,6 +1507,10 @@ body.on-home.hero-revealed .home-selector {
   mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 45%, transparent 100%);
 }
 
+body.on-home .fx-footer {
+  position: fixed;
+}
+
 .fx-video {
   position: absolute;
   inset: 0;
